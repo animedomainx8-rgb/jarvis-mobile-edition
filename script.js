@@ -43,12 +43,18 @@ try {
 
 let LONG_TERM_SUMMARY = localStorage.getItem(SUMMARY_STORAGE) || '';
 
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    window.speechSynthesis.getVoices();
+  };
+}
+
 function saveMemory() {
   try {
     localStorage.setItem(MEMORY_STORAGE, JSON.stringify(MEMORY));
     localStorage.setItem(SUMMARY_STORAGE, LONG_TERM_SUMMARY);
   } catch {
-    // Storage full fallback
+    // Storage fallback
   }
 }
 
@@ -85,55 +91,77 @@ function renderSavedHistory() {
 
 function speak(text) {
   if (!('speechSynthesis' in window) || !text) return;
+  const cleanText = String(text).replace(/[*#_`]/g, '').trim();
+  if (!cleanText) return;
+
   try {
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.05;
-    utter.pitch = 0.9;
-    const voices = window.speechSynthesis.getVoices();
-    const preferredLang = (langSelect && langSelect.value) || 'te-IN';
-    const shortLang = preferredLang.slice(0, 2).toLowerCase();
-    const match =
-      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(shortLang)) ||
-      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('te')) ||
-      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
-    if (match) utter.voice = match;
-    window.speechSynthesis.speak(utter);
+    setTimeout(() => {
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.rate = 1.0;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      const preferredLang = (langSelect && langSelect.value) || 'te-IN';
+      const shortLang = preferredLang.slice(0, 2).toLowerCase();
+
+      const match =
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(shortLang)) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en')) ||
+        voices[0];
+
+      if (match) {
+        utter.voice = match;
+        utter.lang = match.lang;
+      } else {
+        utter.lang = preferredLang;
+      }
+
+      window.speechSynthesis.speak(utter);
+    }, 60);
   } catch {
-    // Ignore speech synthesis errors
+    // Ignore speech errors
   }
 }
 
 function openExternalTarget(url) {
-  const win = window.open(url, '_blank', 'noopener,noreferrer');
-  if (!win) {
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(() => {
+      if (document.visibilityState === 'visible') {
+        window.location.assign(url);
+      }
+    }, 350);
+  } catch {
     window.location.href = url;
   }
 }
 
-// ===== A-TO-Z TOOLS (TIME, TIMER, APPS, REELS/SCROLL, VOICE/UI CONTROLS) =====
-async function handleTools(text) {
+// ===== TOOLS (TIME, TIMER, APPS, SCROLL, CONTROLS) =====
+function handleTools(text) {
   const raw = (text || '').trim();
   const t = raw.toLowerCase();
 
-  // 1. క్లియర్ గా టైమ్ చెప్పడం
-  if (
-    /\btime\b/.test(t) ||
-    t.includes('టైమ్') ||
-    t.includes('సమయం') ||
-    t.includes('ఎంత అయింది') ||
-    t.includes('ఎంతైంది')
-  ) {
+  // 1. Time
+  if (/\btime\b/.test(t) || t.includes('టైమ్') || t.includes('సమయం') || t.includes('ఎంతైంది')) {
     const now = new Date();
     const formatted = now.toLocaleTimeString('en-IN', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true
     });
-    return `ఇప్పుడు సమయం ${formatted}, బాస్. The time is ${formatted}.`;
+    return `ఇప్పుడు సమయం ${formatted}, బాస్.`;
   }
 
-  // 2. టైమర్ / టైమ్ పెట్టడం
+  // 2. Timer
   const timerMatch = t.match(
     /(\d+)\s*(seconds?|secs?|sec|minutes?|mins?|min|hours?|hrs?|hr|సెకన్లు|సెకండ్లు|సెకను|నిమిషాలు|నిమిషం|గంటలు|గంట)/i
   );
@@ -143,8 +171,6 @@ async function handleTools(text) {
       t.includes('టైమర్') ||
       t.includes('టైమ్ పెట్టు') ||
       t.includes('సమయం పెట్టు') ||
-      t.includes('set time') ||
-      t.includes('set timer') ||
       t.includes('alarm') ||
       t.includes('అలారం'))
   ) {
@@ -161,48 +187,24 @@ async function handleTools(text) {
       unitLabel = 'నిమిషాలు';
     }
 
-    const durationMs = amount * multiplier;
     setTimeout(() => {
       const doneMsg = `టైమ్ పూర్తయింది బాస్! ${amount} ${unitLabel} అయ్యాయి.`;
       add('J.A.R.V.I.S: ' + doneMsg, 'ai');
       speak(doneMsg);
-    }, durationMs);
+    }, amount * multiplier);
 
     return `${amount} ${unitLabel} కి టైమర్ పెట్టాను, బాస్.`;
   }
 
-  // 3. Reels / Page Scroll కమాండ్
-  if (
-    t.includes('reels scroll') ||
-    t.includes('scroll reels') ||
-    t.includes('రీల్స్ స్క్రోల్') ||
-    t.includes('scroll down') ||
-    t.includes('కిందకి వెళ్ళు') ||
-    t.includes('కిందకి స్క్రోల్')
-  ) {
-    if (chat) chat.scrollBy({ top: 360, behavior: 'smooth' });
-    window.scrollBy({ top: 360, behavior: 'smooth' });
-    return 'పేజీని కిందకి స్క్రోల్ చేశాను, బాస్. (గమనిక: బ్రౌజర్ పరిమితుల వల్ల వేరే యాప్ లోపలి రీల్స్‌ను నేరుగా స్వైప్ చేయలేదు.)';
-  }
-
-  if (t.includes('scroll up') || t.includes('పైకి వెళ్ళు') || t.includes('పైకి స్క్రోల్')) {
-    if (chat) chat.scrollTop = 0;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return 'పైకి స్క్రోల్ చేశాను, బాస్.';
-  }
-
-  // 4. YouTube, Instagram & ఇతర యాప్‌లు ఓపెన్ చేయడం
+  // 3. Apps (YouTube, Instagram, WhatsApp, etc.)
   const knownApps = [
-    { keys: ['youtube', 'యూట్యూబ్'], name: 'YouTube', url: 'https://www.youtube.com/' },
+    { keys: ['youtube', 'యూట్యూబ్'], name: 'YouTube', url: 'https://m.youtube.com/' },
     { keys: ['instagram', 'ఇన్‌స్టాగ్రామ్', 'ఇన్స్టాగ్రామ్'], name: 'Instagram', url: 'https://www.instagram.com/' },
-    { keys: ['whatsapp', 'వాట్సాప్'], name: 'WhatsApp', url: 'https://web.whatsapp.com/' },
+    { keys: ['whatsapp', 'వాట్సాప్'], name: 'WhatsApp', url: 'https://wa.me/' },
     { keys: ['google', 'గూగుల్', 'chrome', 'క్రోమ్'], name: 'Google', url: 'https://www.google.com/' },
-    { keys: ['maps', 'మ్యాప్స్', 'google maps'], name: 'Google Maps', url: 'https://www.google.com/maps' },
+    { keys: ['maps', 'మ్యాప్స్'], name: 'Google Maps', url: 'https://www.google.com/maps' },
     { keys: ['spotify', 'స్పాటిఫై'], name: 'Spotify', url: 'https://open.spotify.com/' },
-    { keys: ['netflix', 'నెట్‌ఫ్లిక్స్', 'నెట్ఫ్లిక్స్'], name: 'Netflix', url: 'https://www.netflix.com/' },
-    { keys: ['x', 'twitter', 'ట్విట్టర్'], name: 'X', url: 'https://x.com/' },
-    { keys: ['amazon', 'అమెజాన్'], name: 'Amazon', url: 'https://www.amazon.in/' },
-    { keys: ['flipkart', 'ఫ్లిప్‌కార్ట్'], name: 'Flipkart', url: 'https://www.flipkart.com/' }
+    { keys: ['netflix', 'నెట్‌ఫ్లిక్స్'], name: 'Netflix', url: 'https://www.netflix.com/' }
   ];
 
   const wantsOpen =
@@ -214,54 +216,54 @@ async function handleTools(text) {
     t.includes('ప్లే');
 
   for (const app of knownApps) {
-    const matchedKey = app.keys.find((k) => {
-      if (k === 'x') return /\bx\b/.test(t);
-      return t.includes(k);
-    });
+    const matchedKey = app.keys.find((k) => t.includes(k));
     if (matchedKey && (wantsOpen || t === matchedKey)) {
+      let targetUrl = app.url;
+      let reply = `${app.name} ఓపెన్ చేస్తున్నాను, బాస్.`;
+
       if (app.name === 'YouTube') {
         const queryPart = raw
-          .replace(/(open|ఓపెన్|తెరువు|launch|play|ప్లే|youtube|యూట్యూబ్|చేయ్|చేయి|చెయ్యి|ప్లీజ్)/gi, '')
+          .replace(/(open|ఓపెన్|తెరువు|launch|play|ప్లే|youtube|యూట్యూబ్|చేయ్|చేయి|చెయ్యి|చేస్తున్నాను|ప్లీజ్)/gi, '')
           .trim();
         if (queryPart) {
-          const searchUrl =
-            'https://www.youtube.com/results?search_query=' + encodeURIComponent(queryPart);
-          openExternalTarget(searchUrl);
-          return `YouTube లో "${queryPart}" ఓపెన్ చేశాను, బాస్.`;
+          targetUrl = 'https://m.youtube.com/results?search_query=' + encodeURIComponent(queryPart);
+          reply = `YouTube లో ${queryPart} ఓపెన్ చేస్తున్నాను, బాస్.`;
         }
       }
-      openExternalTarget(app.url);
-      return `${app.name} ఓపెన్ చేశాను, బాస్.`;
+
+      speak(reply);
+      setTimeout(() => openExternalTarget(targetUrl), 250);
+      return reply;
     }
   }
 
-  // ఏదైనా ఇతర యాప్ పేరు చెబితే
   if (wantsOpen) {
     const customApp = raw
-      .replace(/(open|ఓపెన్|తెరువు|launch|app|యాప్|చేయ్|చేయి|చెయ్యి|ప్లీజ్)/gi, '')
+      .replace(/(open|ఓపెన్|తెరువు|launch|app|యాప్|చేయ్|చేయి|చెయ్యి|చేస్తున్నాను|ప్లీజ్)/gi, '')
       .trim();
     if (customApp) {
-      openExternalTarget('https://www.google.com/search?q=' + encodeURIComponent(customApp));
-      return `"${customApp}" కోసం ఓపెన్ చేశాను, బాస్.`;
+      const searchUrl = 'https://www.google.com/search?q=' + encodeURIComponent(customApp);
+      const reply = `${customApp} ఓపెన్ చేస్తున్నాను, బాస్.`;
+      speak(reply);
+      setTimeout(() => openExternalTarget(searchUrl), 250);
+      return reply;
     }
   }
 
-  // 5. కెమెరా / గ్యాలరీ / భాష / మెమరీ కమాండ్స్
-  if (t.includes('gallery') || t.includes('గ్యాలరీ') || t.includes('ఫైల్')) {
-    if (galleryInput) galleryInput.click();
-    return 'గ్యాలరీ / ఫైల్స్ ఓపెన్ చేస్తున్నాను, బాస్.';
+  // 4. Scroll
+  if (t.includes('reels scroll') || t.includes('scroll reels') || t.includes('రీల్స్ స్క్రోల్') || t.includes('scroll down') || t.includes('కిందకి')) {
+    if (chat) chat.scrollBy({ top: 360, behavior: 'smooth' });
+    window.scrollBy({ top: 360, behavior: 'smooth' });
+    return 'కిందకి స్క్రోల్ చేశాను, బాస్.';
   }
 
-  if (t.includes('back cam') || t.includes('బ్యాక్ కెమెరా') || t.includes('కెమెరా')) {
-    if (imgInput) imgInput.click();
-    return 'బ్యాక్ కెమెరా ఓపెన్ చేస్తున్నాను, బాస్.';
+  if (t.includes('scroll up') || t.includes('పైకి')) {
+    if (chat) chat.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return 'పైకి స్క్రోల్ చేశాను, బాస్.';
   }
 
-  if (t.includes('front cam') || t.includes('see me') || t.includes('ఫ్రంట్ కెమెరా') || t.includes('సెల్ఫీ')) {
-    if (selfieInput) selfieInput.click();
-    return 'ఫ్రంట్ కెమెరా ఓపెన్ చేస్తున్నాను, బాస్.';
-  }
-
+  // 5. Language & Memory
   if (t.includes('english') || t.includes('ఇంగ్లీష్')) {
     if (langSelect) {
       langSelect.value = 'en-US';
@@ -278,11 +280,11 @@ async function handleTools(text) {
     return 'భాషను తెలుగులోకి మార్చాను, బాస్.';
   }
 
-  if (t.includes('memory count') || t.includes('మెమరీ ఎన్ని') || t.includes('మెమరీ చెప్పు')) {
-    return `నా మెమరీలో ప్రస్తుతం ${MEMORY.length} ఎంట్రీలు సేవ్ అయి ఉన్నాయి, బాస్.`;
+  if (t.includes('memory') || t.includes('మెమరీ')) {
+    return `నా మెమరీలో ${MEMORY.length} ఎంట్రీలు సేవ్ అయి ఉన్నాయి, బాస్.`;
   }
 
-  if (t === 'clear' || t === 'clear chat' || t === 'క్లియర్' || t.includes('మెమరీ క్లియర్') || t.includes('చాట్ క్లియర్')) {
+  if (t === 'clear' || t === 'క్లియర్' || t.includes('క్లియర్ చేయి')) {
     MEMORY = [];
     LONG_TERM_SUMMARY = '';
     saveMemory();
@@ -398,12 +400,14 @@ async function askGemini(promptText) {
   MEMORY.push({ role: 'user', text: clean });
   saveMemory();
 
-  const toolResult = await handleTools(clean);
+  const toolResult = handleTools(clean);
   if (toolResult !== null) {
     add('J.A.R.V.I.S: ' + toolResult, 'ai');
     MEMORY.push({ role: 'model', text: toolResult });
     saveMemory();
-    speak(toolResult);
+    if (!toolResult.includes('ఓపెన్ చేస్తున్నాను')) {
+      speak(toolResult);
+    }
     return;
   }
 
@@ -476,7 +480,7 @@ async function askVision(base64Data, mimeType, questionText) {
   }
 }
 
-// ===== BUTTON EVENT LISTENERS (ALL BUTTONS WIRED DIRECTLY) =====
+// ===== BUTTONS =====
 if (saveKeyBtn && apiKeyInput) {
   saveKeyBtn.addEventListener('click', () => {
     const val = apiKeyInput.value.trim();
@@ -523,8 +527,8 @@ if (chipLang && langSelect) {
     langSelect.dispatchEvent(new Event('change'));
     const msg =
       langSelect.value === 'te-IN'
-        ? 'భాషను తెలుగు (TE) కి మార్చాను.'
-        : 'Language switched to English (EN).';
+        ? 'భాషను తెలుగు కి మార్చాను.'
+        : 'Language switched to English.';
     add('J.A.R.V.I.S: ' + msg, 'ai');
     speak(msg);
   });
@@ -532,7 +536,7 @@ if (chipLang && langSelect) {
 
 if (chipMem) {
   chipMem.addEventListener('click', () => {
-    const msg = `Saved chat entries in memory: ${MEMORY.length}.`;
+    const msg = `మెమరీలో ${MEMORY.length} ఎంట్రీలు ఉన్నాయి.`;
     add('J.A.R.V.I.S: ' + msg, 'ai');
     speak(msg);
   });
@@ -542,12 +546,14 @@ if (chipBottom && chat) {
   chipBottom.addEventListener('click', () => {
     chat.scrollTop = chat.scrollHeight;
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    speak('కిందకి వెళ్ళాను.');
   });
 }
 
 if (camBtn && imgInput) {
   camBtn.addEventListener('click', () => {
     updateEye(true, 'OPTIC EYE: BACK CAM', 'Opening rear camera...');
+    speak('బ్యాక్ కెమెరా ఓపెన్ చేస్తున్నాను.');
     imgInput.click();
   });
   imgInput.addEventListener('change', () => {
@@ -572,6 +578,7 @@ if (camBtn && imgInput) {
 if (selfieBtn && selfieInput) {
   selfieBtn.addEventListener('click', () => {
     updateEye(true, 'OPTIC EYE: FRONT CAM', 'Opening front camera...');
+    speak('ఫ్రంట్ కెమెరా ఓపెన్ చేస్తున్నాను.');
     selfieInput.click();
   });
   selfieInput.addEventListener('change', () => {
@@ -596,6 +603,7 @@ if (selfieBtn && selfieInput) {
 if (galleryBtn && galleryInput) {
   galleryBtn.addEventListener('click', () => {
     updateEye(true, 'OPTIC EYE: PICKING FILE', 'Choose photo, video, or PDF...');
+    speak('గ్యాలరీ ఓపెన్ చేస్తున్నాను.');
     galleryInput.click();
   });
 
@@ -618,4 +626,16 @@ if (galleryBtn && galleryInput) {
       const result = String(reader.result || '');
       const base64 = result.includes(',') ? result.split(',')[1] : '';
       const mimeType =
-        file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'ap
+        file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+
+      let defaultQ = 'Analyze this file clearly and tell me what is inside.';
+      if (mimeType.startsWith('image/')) {
+        defaultQ =
+          'Look closely at this image. Tell me what it shows, and if it is anime give show name, characters, and episode info.';
+      } else if (mimeType.startsWith('video/')) {
+        defaultQ = 'Watch this video and explain what happens in detail.';
+      } else if (mimeType === 'application/pdf') {
+        defaultQ = 'Read this PDF and summarize all key points clearly.';
+      }
+
+      const finalQ = (i
