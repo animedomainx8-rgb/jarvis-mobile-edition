@@ -1,51 +1,12 @@
+<div class="prime-actions">
+  <button id="mic-btn" type="button">🎤 MIC</button>
+  <button id="cam-btn" type="button">📷 CAM</button>
+  <button id="selfie-btn" type="button">🤳 SEE ME</button>
+  <button id="clear-btn" type="button">🗑 CLEAR</button>
+</div>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>J.A.R.V.I.S</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <header>
-    <h1>J.A.R.V.I.S</h1>
-    <p>MOBILE EDITION</p>
-  </header>
+<!-- బ్యాక్ కెమెరా / గ్యాలరీ -->
+<input type="file" id="img-input" accept="image/*" capture="environment" style="display:none">
 
-  <div class="core">
-    <div class="ring r1"></div>
-    <div class="ring r2"></div>
-    <div class="center"></div>
-  </div>
-
-  <p class="core-text" id="coreText">CORE ACTIVE</p>
-
-  <div class="status">
-    <h2>SYSTEM STATUS</h2>
-    <div class="row"><span>AI CORE</span><b class="on" id="aiStatus">ONLINE</b></div>
-    <div class="row"><span>NETWORK</span><b class="on" id="netStatus">ONLINE</b></div>
-    <div class="row"><span>VOICE</span><b class="off" id="voiceStatus">READY</b></div>
-    <div class="row"><span>MEMORY</span><b class="off" id="memStatus">0 LOCKED</b></div>
-  </div>
-
-  <div class="controls">
-    <input id="apiKey" type="password" placeholder="Paste Gemini API Key..." />
-    <button id="saveKey">SAVE KEY</button>
-    <select id="langSelect" aria-label="Language">
-      <option value="en-US">EN</option>
-      <option value="te-IN">TE</option>
-    </select>
-    <button id="micBtn">🎤 MIC</button>
-  </div>
-
-  <div class="chat" id="chat"></div>
-
-  <div class="input-area">
-    <input id="msg" placeholder="Ask J.A.R.V.I.S..." autocomplete="off" />
-    <button id="send">SEND</button>
-  </div>
-
-  <script src="script.js"></script>
-</body>
-</html>
+<!-- ఫ్రంట్ కెమెరా (నన్ను చూసే విధంగా) -->
+<input type="file" id="selfie-input" accept="image/*" capture="user" style="display:none">
