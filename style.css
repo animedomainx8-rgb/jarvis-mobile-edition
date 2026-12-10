@@ -1,6 +1,234 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #05262e 0%, #02080c 60%, #000000 100%);
+  color: #e6ffff;
+  font-family: 'Orbitron', sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.header {
+  text-align: center;
+}
+
+.header h1 {
+  font-size: 1.5rem;
+  letter-spacing: 3px;
+  color: #00f7ff;
+  text-shadow: 0 0 14px rgba(0, 247, 255, 0.7);
+}
+
+.header p {
+  font-size: 0.72rem;
+  letter-spacing: 3px;
+  color: #7ee8f2;
+  margin-top: 4px;
+}
+
+.core {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  margin: 4px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.r1 {
+  width: 146px;
+  height: 146px;
+  border-top-color: #00f7ff;
+  border-bottom-color: #0099ff;
+  box-shadow: 0 0 18px rgba(0, 247, 255, 0.35);
+  animation: spin 4s linear infinite;
+}
+
+.r2 {
+  width: 112px;
+  height: 112px;
+  border-left-color: #38bdf8;
+  border-right-color: #00f7ff;
+  animation: spinReverse 2.8s linear infinite;
+}
+
+.center {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #38ffff 0%, #0099cc 70%, #003b4d 100%);
+  box-shadow: 0 0 24px rgba(0, 247, 255, 0.8);
+}
+
+.core-text {
+  text-align: center;
+  font-size: 0.78rem;
+  letter-spacing: 2px;
+  color: #00f7ff;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spinReverse {
+  to { transform: rotate(-360deg); }
+}
+
+.status {
+  background: rgba(0, 25, 35, 0.72);
+  border: 1px solid rgba(0, 247, 255, 0.35);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.status h2 {
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  color: #00f7ff;
+  margin-bottom: 8px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  padding: 4px 0;
+}
+
+.on {
+  color: #22ff88;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.key-row {
+  display: flex;
+  gap: 8px;
+}
+
+#apiKey {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 247, 255, 0.45);
+  background: rgba(0, 15, 22, 0.9);
+  color: #fff;
+  font-family: sans-serif;
+  font-size: 0.9rem;
+}
+
+#langSelect {
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 247, 255, 0.45);
+  background: #031922;
+  color: #00f7ff;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+}
+
 .prime-actions {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 10px;
+}
+
+button {
+  padding: 10px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #00e5ff;
+  color: #00131a;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+button:active {
+  transform: scale(0.96);
+  opacity: 0.88;
+}
+
+#clear-btn {
+  background: #ff4d6d;
+  color: #ffffff;
+}
+
+.chat {
+  min-height: 170px;
+  max-height: 290px;
+  overflow-y: auto;
+  background: rgba(0, 16, 24, 0.85);
+  border: 1px solid rgba(0, 247, 255, 0.35);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.msg {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-family: sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.msg.user {
+  background: rgba(0, 150, 200, 0.22);
+  border-left: 3px solid #38bdf8;
+}
+
+.msg.ai {
+  background: rgba(0, 247, 255, 0.12);
+  border-left: 3px solid #00f7ff;
+}
+
+.input-area {
+  display: flex;
+  gap: 8px;
+}
+
+#msg {
+  flex: 1;
+  min-width: 0;
+  padding: 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 247, 255, 0.45);
+  background: rgba(0, 15, 22, 0.9);
+  color: #fff;
+  font-family: sans-serif;
+  font-size: 0.95rem;
 }
