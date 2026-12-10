@@ -1,12 +1,68 @@
-<div class="prime-actions">
-  <button id="mic-btn" type="button">🎤 MIC</button>
-  <button id="cam-btn" type="button">📷 CAM</button>
-  <button id="selfie-btn" type="button">🤳 SEE ME</button>
-  <button id="clear-btn" type="button">🗑 CLEAR</button>
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>J.A.R.V.I.S Prime</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>J.A.R.V.I.S PRIME</h1>
+      <p>MOBILE EDITION</p>
+    </header>
 
-<!-- బ్యాక్ కెమెరా / గ్యాలరీ -->
-<input type="file" id="img-input" accept="image/*" capture="environment" style="display:none">
+    <div class="core">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="center"></div>
+    </div>
+    <p class="core-text" id="coreText">CORE ACTIVE</p>
 
-<!-- ఫ్రంట్ కెమెరా (నన్ను చూసే విధంగా) -->
-<input type="file" id="selfie-input" accept="image/*" capture="user" style="display:none">
+    <section class="status">
+      <h2>SYSTEM STATUS</h2>
+      <div class="row"><span>AI CORE</span><b class="on" id="aiStatus">ONLINE</b></div>
+      <div class="row"><span>NETWORK</span><b class="on" id="netStatus">ONLINE</b></div>
+      <div class="row"><span>VOICE</span><b class="on" id="voiceStatus">READY</b></div>
+      <div class="row"><span>MEMORY</span><b class="on" id="memStatus">ACTIVE</b></div>
+    </section>
+
+    <section class="controls">
+      <div class="key-row">
+        <input id="apiKey" type="password" placeholder="Paste Gemini API Key..." autocomplete="off" />
+        <button id="saveKey" type="button">SAVE KEY</button>
+        <select id="langSelect" aria-label="Language">
+          <option value="te-IN">TE</option>
+          <option value="en-US">EN</option>
+        </select>
+      </div>
+
+      <div class="prime-actions">
+        <button id="mic-btn" type="button">🎤 MIC</button>
+        <button id="cam-btn" type="button">📷 CAM</button>
+        <button id="selfie-btn" type="button">🤳 SEE ME</button>
+        <button id="clear-btn" type="button">🗑 CLEAR</button>
+      </div>
+
+      <!-- బ్యాక్ కెమెరా / గ్యాలరీ -->
+      <input type="file" id="img-input" accept="image/*" capture="environment" style="display:none" />
+
+      <!-- ఫ్రంట్ కెమెరా (నన్ను చూసే విధంగా) -->
+      <input type="file" id="selfie-input" accept="image/*" capture="user" style="display:none" />
+    </section>
+
+    <div class="chat" id="chat"></div>
+
+    <div class="input-area">
+      <input id="msg" type="text" placeholder="Ask J.A.R.V.I.S Prime..." autocomplete="off" />
+      <button id="send" type="button">SEND</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
