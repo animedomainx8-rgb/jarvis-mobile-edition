@@ -1,11 +1,11 @@
-// డబుల్ కొటేషన్స్ (" ") లోపల మీ Gemini API Key పేస్ట్ చేయండి
-const API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
+const API_KEY = 
 
 const orb = document.getElementById("jarvis-orb");
 const ring = document.getElementById("orb-ring");
 const statusEl = document.getElementById("status");
 const replyEl = document.getElementById("reply");
 const promptEl = document.getElementById("prompt");
+const mediaPicker = document.getElementById("media-picker");
 
 const visualStates = {
   IDLE: {
@@ -46,6 +46,47 @@ function setJarvisVisualState(state) {
     statusEl.style.color = cfg.color;
     statusEl.style.borderColor = cfg.color;
   }
+}
+
+// PHOTOS / VIDEOS ఫైల్ పిక్కర్
+function openMediaPicker(acceptType) {
+  if (!mediaPicker) return;
+  mediaPicker.removeAttribute("capture");
+  mediaPicker.accept = acceptType;
+  mediaPicker.click();
+}
+
+function handleMediaSelected(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const sizeKB = (file.size / 1024).toFixed(1);
+  const mediaType = file.type.startsWith("video/") ? "Video" : "Photo";
+
+  promptEl.value = `Selected ${mediaType}: "${file.name}" (${sizeKB} KB). Give me a short helpful tip for working with this ${mediaType.toLowerCase()}.`;
+  replyEl.innerText = `${mediaType} selected: ${file.name} (${sizeKB} KB). Ready to send to J.A.R.V.I.S.`;
+  setJarvisVisualState("IDLE");
+  event.target.value = "";
+}
+
+// కొత్త ఫీచర్: QUICK STATUS (ప్రస్తుత సమయం, తేదీ, బ్రౌజర్/నెట్‌వర్క్ సమాచారం)
+function runQuickStatus() {
+  setJarvisVisualState("THINKING");
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const dateStr = now.toLocaleDateString();
+  const onlineState = navigator.onLine ? "ONLINE" : "OFFLINE";
+
+  const summary =
+    `⚡ J.A.R.V.I.S QUICK STATUS\n` +
+    `• Date: ${dateStr}\n` +
+    `• Time: ${timeStr}\n` +
+    `• Network: ${onlineState}\n` +
+    `• Orb Engine: ACTIVE`;
+
+  replyEl.innerText = summary;
+  setJarvisVisualState("SPEAKING");
+  speakText(`System online. Current time is ${timeStr}.`);
 }
 
 async function ask() {
@@ -134,5 +175,4 @@ function speakText(text) {
   window.speechSynthesis.speak(utterance);
 }
 
-// పేజీ లోడ్ అయిన వెంటనే IDLE స్టేట్ సెట్ చేయడం
 setJarvisVisualState("IDLE");
