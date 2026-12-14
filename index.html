@@ -1,51 +1,60 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="te">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>J.A.R.V.I.S — Personal AI Interface</title>
+  <title>J.A.R.V.I.S — AI Core</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
-    <h1>J.A.R.V.I.S</h1>
-    <div id="status">SYSTEM READY • IDLE</div>
+  <main class="app">
+    <header class="top-bar">
+      <h1>J.A.R.V.I.S</h1>
+      <div id="status" class="status-pill">SYSTEM READY • IDLE</div>
+    </header>
 
     <!-- Orb Visual Soul -->
-    <div class="orb-wrapper">
+    <section class="orb-section" aria-label="Jarvis Orb">
       <div class="orb-ring" id="orb-ring"></div>
+      <div class="orb-pulse" id="orb-pulse"></div>
       <div id="jarvis-orb"></div>
-    </div>
+    </section>
 
-    <!-- Visual State Test Buttons -->
-    <div class="state-controls">
+    <!-- Orb State Controls -->
+    <section class="state-grid">
       <button type="button" onclick="setJarvisVisualState('IDLE')">IDLE</button>
       <button type="button" onclick="setJarvisVisualState('LISTENING')">LISTENING</button>
       <button type="button" onclick="setJarvisVisualState('THINKING')">THINKING</button>
       <button type="button" onclick="setJarvisVisualState('SPEAKING')">SPEAKING</button>
-    </div>
+    </section>
 
-    <!-- Media & Quick Feature Controls (No Camera / No Selfie) -->
-    <div class="extra-controls">
+    <!-- Media & Quick Actions (No Camera / No Selfie) -->
+    <section class="utility-grid">
       <button type="button" onclick="openMediaPicker('image/*')">🖼️ PHOTOS</button>
       <button type="button" onclick="openMediaPicker('video/*')">🎬 VIDEOS</button>
       <button type="button" onclick="runQuickStatus()">⚡ QUICK STATUS</button>
-    </div>
+    </section>
 
-    <!-- Hidden File Input for Photos & Videos -->
-    <input type="file" id="media-picker" style="display: none;" onchange="handleMediaSelected(event)" />
+    <input type="file" id="media-picker" hidden onchange="handleMediaSelected(event)" />
 
     <!-- Prompt Input -->
-    <textarea id="prompt" rows="3" placeholder="Ask J.A.R.V.I.S anything...">Hello J.A.R.V.I.S</textarea>
+    <section class="input-section">
+      <textarea id="prompt" rows="3" placeholder="జార్విస్‌ని ఏదైనా అడగండి లేదా కమాండ్ రాయండి...">Hello J.A.R.V.I.S</textarea>
+      <div class="primary-actions">
+        <button type="button" id="mic-btn" onclick="startVoice()">🎙️ VOICE</button>
+        <button type="button" id="send-btn" onclick="ask()">⚡ SEND REQUEST</button>
+      </div>
+    </section>
 
-    <!-- Primary Voice & Request Buttons -->
-    <div class="action-buttons">
-      <button type="button" id="mic-btn" onclick="startVoice()">🎙️ VOICE</button>
-      <button type="button" id="send-btn" onclick="ask()">⚡ SEND REQUEST</button>
-    </div>
-
-    <div id="reply">Waiting for response...</div>
-  </div>
+    <!-- Output Box -->
+    <section class="output-section">
+      <div class="output-header">
+        <span>RESPONSE</span>
+        <button type="button" class="mini-btn" onclick="clearOutput()">CLEAR</button>
+      </div>
+      <div id="reply">Waiting for response...</div>
+    </section>
+  </main>
 
   <script src="script.js"></script>
 </body>
