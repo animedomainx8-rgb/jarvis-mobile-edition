@@ -1,4 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <!-- మిగతా head ట్యాగ్‌లు -->
-  <script src="https://cdn.jsdelivr.net/npm/orbs@latest/dist/orbs.min.js" defer></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S — Personal AI Interface</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, monospace, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #081826 0%, #02060c 100%);
+      color: #00ffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      letter-spacing: 6px;
+      font-size: 1.6rem;
+      margin-bottom: 6px;
+      text-shadow: 0 0 12px rgba(0, 255, 255, 0.7);
+    }
+
+    .subtitle {
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      color: #67e8f9;
+      margin-bottom: 30px;
+      opacity: 0.85;
+    }
+
+    .orb-wrapper {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .orb-ring {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px dashed #00ffff;
+      animation: spin 10s linear infinite;
+      transition: border-color 0.35s ease;
+    }
+
+    #jarvis-orb {
+      width: 135px;
+      height: 135px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #00ffff 45%, #004d66 100%);
+      box-shadow: 0 0 30px #00ffff, inset 0 0 20px #ffffff;
+      animation: pulse 2.4s ease-in-out infinite;
+      transition: all 0.35s ease;
+    }
+
+    #status-label {
+      font-size: 0.95rem;
+      letter-spacing: 3px;
+      font-weight: bold;
+      margin-bottom: 24px;
+      padding: 6px 16px;
+      border: 1px solid rgba(0, 255, 255, 0.35);
+      border-radius: 20px;
+      background: rgba(0, 255, 255, 0.06);
+      transition: all 0.3s ease;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      max-width: 420px;
+      margin-bottom: 22px;
+    }
+
+    button {
+      background: rgba(0, 255, 255, 0.08);
+      color: #e0f2fe;
+      border: 1px solid rgba(0, 255, 255, 0.45);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    button:hover, button:active {
+      background: rgba(0, 255, 255, 0.25);
+      transform: scale(1.03);
+    }
+
+    .command-box {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(0, 255, 255, 0.4);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #ffffff;
+      outline: none;
+    }
+
+    #log-output {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      min-height: 22px;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.96); }
+      50% { transform: scale(1.04); }
+    }
+  </style>
 </head>
+<body>
+
+  <h1>J.A.R.V.I.S</h1>
+  <div class="subtitle">PERSONAL AI INTERFACE • ONLINE</div>
+
+  <div class="orb-wrapper">
+    <div class="orb-ring" id="orb-ring"></div>
+    <div id="jarvis-orb"></div>
+  </div>
+
+  <div id="status-label">SYSTEM READY • IDLE</div>
+
+  <div class="controls">
+    <button onclick="setJarvisVisualState('IDLE')">IDLE</button>
+    <button onclick="setJarvisVisualState('LISTENING')">LISTENING</button>
+    <button onclick="setJarvisVisualState('THINKING')">THINKING</button>
+    <button onclick="setJarvisVisualState('SPEAKING')">SPEAKING</button>
+  </div>
+
+  <div class="command-box">
+    <input type="text" id="cmd-input" placeholder="Enter a command for JARVIS..." />
+    <button onclick="runCommand()">EXECUTE</button>
+  </div>
+
+  <div id="log-output">Awaiting command...</div>
+
+  <script>
+    const orb = document.getElementById("jarvis-orb");
+    const ring = document.getElementById("orb-ring");
+    const statusLabel = document.getElementById("status-label");
+    const logOutput = document.getElementById("log-output");
+
+    const stateConfig = {
+      IDLE: {
+        color: "#00ffff",
+        dark: "#004d66",
+        text: "SYSTEM READY • IDLE"
+      },
+      LISTENING: {
+        color: "#00ff00",
+        dark: "#004d1a",
+        text: "LISTENING FOR VOICE..."
+      },
+      THINKING: {
+        color: "#ffa500",
+        dark: "#663c00",
+        text: "PROCESSING DATA..."
+      },
+      SPEAKING: {
+        color: "#a855f7",
+        dark: "#3b0764",
+        text: "JARVIS RESPONDING..."
+      }
+    };
+
+    function setJarvisVisualState(state) {
+      const key = String(state || "IDLE").toUpperCase();
+      const cfg = stateConfig[key] || stateConfig.IDLE;
+
+      orb.style.background = `radial-gradient(circle, #ffffff 0%, ${cfg.color} 45%, ${cfg.dark} 100%)`;
+      orb.style.boxShadow = `0 0 32px ${cfg.color}, inset 0 0 20px #ffffff`;
+      ring.style.borderColor = cfg.color;
+      statusLabel.textContent = cfg.text;
+      statusLabel.style.color = cfg.color;
+      statusLabel.style.borderColor = cfg.color;
+    }
+
+    function runCommand() {
+      const input = document.getElementById("cmd-input");
+      const cmd = input.value.trim();
+      if (!cmd) return;
+
+      setJarvisVisualState("THINKING");
+      logOutput.textContent = `Processing: "${cmd}"...`;
+      input.value = "";
+
+      setTimeout(() => {
+        setJarvisVisualState("SPEAKING");
+        logOutput.textContent = `Executed: ${cmd}`;
+        setTimeout(() => setJarvisVisualState("IDLE"), 2000);
+      }, 900);
+    }
+
+    // ప్రారంభ స్థితి
+    setJarvisVisualState("IDLE");
+  </script>
+</body>
+</html>
