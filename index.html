@@ -25,9 +25,20 @@
       <button type="button" onclick="setJarvisVisualState('SPEAKING')">SPEAKING</button>
     </div>
 
-    <!-- Prompt Input & Voice Controls -->
+    <!-- Media & Quick Feature Controls (No Camera / No Selfie) -->
+    <div class="extra-controls">
+      <button type="button" onclick="openMediaPicker('image/*')">🖼️ PHOTOS</button>
+      <button type="button" onclick="openMediaPicker('video/*')">🎬 VIDEOS</button>
+      <button type="button" onclick="runQuickStatus()">⚡ QUICK STATUS</button>
+    </div>
+
+    <!-- Hidden File Input for Photos & Videos -->
+    <input type="file" id="media-picker" style="display: none;" onchange="handleMediaSelected(event)" />
+
+    <!-- Prompt Input -->
     <textarea id="prompt" rows="3" placeholder="Ask J.A.R.V.I.S anything...">Hello J.A.R.V.I.S</textarea>
 
+    <!-- Primary Voice & Request Buttons -->
     <div class="action-buttons">
       <button type="button" id="mic-btn" onclick="startVoice()">🎙️ VOICE</button>
       <button type="button" id="send-btn" onclick="ask()">⚡ SEND REQUEST</button>
