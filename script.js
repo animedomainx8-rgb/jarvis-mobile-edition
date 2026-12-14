@@ -1,24 +1,138 @@
-function setJarvisVisualState(state) {
-  const normalizedState = String(state || "IDLE").toUpperCase();
+// డబుల్ కొటేషన్స్ (" ") లోపల మీ Gemini API Key పేస్ట్ చేయండి
+const API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
 
-  const colorMap = {
-    IDLE: "#00ffff",
-    LISTENING: "#00ff00",
-    THINKING: "#ffa500",
-    SPEAKING: "#a855f7"
-  };
+const orb = document.getElementById("jarvis-orb");
+const ring = document.getElementById("orb-ring");
+const statusEl = document.getElementById("status");
+const replyEl = document.getElementById("reply");
+const promptEl = document.getElementById("prompt");
 
-  const targetColor = colorMap[normalizedState] || colorMap.IDLE;
-
-  // 1. orbs లైబ్రరీ instance ఉంటే దాని రంగు మార్చడం
-  if (typeof orbInstance !== "undefined" && orbInstance && typeof orbInstance.setColor === "function") {
-    orbInstance.setColor(targetColor);
+const visualStates = {
+  IDLE: {
+    color: "#00ffff",
+    dark: "#004d66",
+    label: "SYSTEM READY • IDLE"
+  },
+  LISTENING: {
+    color: "#00ff00",
+    dark: "#004d1a",
+    label: "LISTENING..."
+  },
+  THINKING: {
+    color: "#ffa500",
+    dark: "#663c00",
+    label: "THINKING • PROCESSING..."
+  },
+  SPEAKING: {
+    color: "#a855f7",
+    dark: "#3b0764",
+    label: "✓ BRAIN ONLINE • RESPONDING"
   }
+};
 
-  // 2. మీ పేజీలో సొంత Orb ఎలిమెంట్ (#jarvis-orb లేదా .jarvis-orb) ఉంటే దాని స్టైల్ మార్చడం
-  const customOrb = document.getElementById("jarvis-orb") || document.querySelector(".jarvis-orb");
-  if (customOrb) {
-    customOrb.style.backgroundColor = targetColor;
-    customOrb.style.boxShadow = `0 0 20px ${targetColor}`;
+function setJarvisVisualState(state) {
+  const key = String(state || "IDLE").toUpperCase();
+  const cfg = visualStates[key] || visualStates.IDLE;
+
+  if (orb) {
+    orb.style.background = `radial-gradient(circle, #ffffff 0%, ${cfg.color} 45%, ${cfg.dark} 100%)`;
+    orb.style.boxShadow = `0 0 30px ${cfg.color}, inset 0 0 18px #ffffff`;
+  }
+  if (ring) {
+    ring.style.borderColor = cfg.color;
+  }
+  if (statusEl) {
+    statusEl.innerText = cfg.label;
+    statusEl.style.color = cfg.color;
+    statusEl.style.borderColor = cfg.color;
   }
 }
+
+async function ask() {
+  const userText = promptEl.value.trim();
+  if (!userText) return;
+
+  if (!API_KEY || API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE") {
+    replyEl.innerText = "ERROR: script.js లో డబుల్ కొటేషన్స్ లోపల మీ API Key పేస్ట్ చేయండి!";
+    statusEl.innerText = "API KEY MISSING";
+    statusEl.style.color = "#ff4444";
+    return;
+  }
+
+  setJarvisVisualState("THINKING");
+  replyEl.innerText = "PROCESSING...";
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(API_KEY)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: userText }] }]
+        })
+      }
+    );
+
+    const data = await res.json();
+
+    if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+      const answer = data.candidates[0].content.parts[0].text;
+      replyEl.innerText = answer;
+      setJarvisVisualState("SPEAKING");
+      speakText(answer);
+    } else {
+      replyEl.innerText = "ERROR: " + JSON.stringify(data, null, 2);
+      statusEl.innerText = "API ERROR";
+      statusEl.style.color = "#ff4444";
+    }
+  } catch (e) {
+    replyEl.innerText = "NETWORK ERROR: " + e.message;
+    statusEl.innerText = "CONNECTION FAILED";
+    statusEl.style.color = "#ff4444";
+  }
+}
+
+function startVoice() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    replyEl.innerText = "ఈ బ్రౌజర్‌లో Voice Recognition సపోర్ట్ లేదు. Chrome వాడండి.";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    setJarvisVisualState("LISTENING");
+  };
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    promptEl.value = transcript;
+    ask();
+  };
+
+  recognition.onerror = (event) => {
+    replyEl.innerText = "VOICE ERROR: " + event.error;
+    setJarvisVisualState("IDLE");
+  };
+
+  recognition.start();
+}
+
+function speakText(text) {
+  if (!("speechSynthesis" in window)) {
+    setTimeout(() => setJarvisVisualState("IDLE"), 2500);
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text.slice(0, 300));
+  utterance.onend = () => setJarvisVisualState("IDLE");
+  utterance.onerror = () => setJarvisVisualState("IDLE");
+  window.speechSynthesis.speak(utterance);
+}
+
+// పేజీ లోడ్ అయిన వెంటనే IDLE స్టేట్ సెట్ చేయడం
+setJarvisVisualState("IDLE");
