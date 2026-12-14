@@ -2,238 +2,149 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  font-family: 'Segoe UI', Roboto, monospace, sans-serif;
 }
 
 body {
+  background: radial-gradient(circle at center, #061624 0%, #000408 100%);
+  color: #00ffff;
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #073546 0%, #020b12 60%, #000000 100%);
-  color: #e9fcff;
-  font-family: Arial, sans-serif;
-  padding: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
 }
 
 .container {
+  width: 100%;
   max-width: 460px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.top-bar {
   text-align: center;
 }
 
 h1 {
-  color: #00f0ff;
-  font-size: 22px;
-  letter-spacing: 2px;
+  letter-spacing: 6px;
+  font-size: 1.8rem;
+  margin-bottom: 8px;
+  text-shadow: 0 0 12px rgba(0, 255, 255, 0.75);
 }
 
-.sub {
-  color: #7eeeff;
-  font-size: 11px;
+#status {
+  color: #00ffff;
+  font-size: 0.85rem;
   letter-spacing: 2px;
-  margin-top: 4px;
+  font-weight: bold;
+  margin-bottom: 20px;
+  padding: 6px 14px;
+  border: 1px solid rgba(0, 255, 255, 0.4);
+  border-radius: 20px;
+  display: inline-block;
+  transition: all 0.3s ease;
 }
 
-.core-wrap {
+.orb-wrapper {
   position: relative;
-  width: 124px;
-  height: 124px;
-  margin: 4px auto;
+  width: 170px;
+  height: 170px;
+  margin: 0 auto 22px auto;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.ring-1 {
+.orb-ring {
   position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px dashed #00ffff;
+  animation: spin 10s linear infinite;
+  transition: border-color 0.35s ease;
+}
+
+#jarvis-orb {
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  border: 2px dashed #00f0ff;
-  animation: spinCW 6s linear infinite;
+  background: radial-gradient(circle, #ffffff 0%, #00ffff 45%, #004d66 100%);
+  box-shadow: 0 0 30px #00ffff, inset 0 0 18px #ffffff;
+  animation: pulse 2.4s ease-in-out infinite;
+  transition: all 0.35s ease;
 }
 
-.ring-2 {
-  position: absolute;
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  border: 2px dotted #38bdf8;
-  animation: spinCCW 3.5s linear infinite;
-}
-
-.core-orb {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #b5fcff 10%, #00c8ff 65%, #004561 100%);
-  box-shadow: 0 0 22px #00f0ff;
-}
-
-@keyframes spinCW {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes spinCCW {
-  to { transform: rotate(-360deg); }
-}
-
-.status-text {
-  text-align: center;
-  color: #22ff88;
-  font-size: 12px;
-  letter-spacing: 2px;
-}
-
-.eye-card {
+.state-controls {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(0, 26, 38, 0.85);
-  border: 1px solid rgba(0, 240, 255, 0.45);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-
-.optic-eye {
-  width: 64px;
-  height: 38px;
-  border-radius: 999px;
-  border: 2px solid #00f0ff;
-  background: radial-gradient(circle, #063140 0%, #01090d 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.optic-eye.scanning {
-  border-color: #22ff88;
-  box-shadow: 0 0 18px rgba(34, 255, 136, 0.8);
-}
-
-.optic-iris {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #a8ffff 15%, #00c8ff 70%, #003e5c 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.12s ease-out;
-}
-
-.optic-eye.scanning .optic-iris {
-  background: radial-gradient(circle, #c9ffe2 15%, #22ff88 70%, #065f46 100%);
-}
-
-.optic-pupil {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #02080c;
-}
-
-.eye-title {
-  color: #00f0ff;
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: 1px;
-}
-
-.eye-sub {
-  color: #bceef5;
-  font-size: 12px;
-  margin-top: 2px;
-}
-
-.key-row,
-.input-row {
-  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  justify-content: center;
+  margin-bottom: 18px;
 }
 
-input,
-select,
-button {
-  border-radius: 8px;
-  font-size: 14px;
-}
-
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 10px;
-  background: #091a24;
-  color: #ffffff;
-  border: 1px solid #1d5b73;
-}
-
-select {
-  padding: 10px 8px;
-  background: #091a24;
-  color: #00f0ff;
-  border: 1px solid #1d5b73;
-}
-
-button {
-  padding: 10px 12px;
-  background: #00d8f0;
-  color: #03131a;
-  font-weight: bold;
-  border: none;
+.state-controls button {
+  background: rgba(0, 255, 255, 0.08);
+  color: #e0f2fe;
+  border: 1px solid rgba(0, 255, 255, 0.45);
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
   cursor: pointer;
 }
 
-button:active {
-  transform: scale(0.98);
-}
-
-.btn-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.wide-btn {
-  grid-column: 1 / -1;
-  background: linear-gradient(90deg, #00f0ff, #38bdf8);
-}
-
-.danger-btn {
-  background: #ff4766;
-  color: #ffffff;
-}
-
-.chat-box {
-  height: 220px;
-  overflow-y: auto;
-  background: #07141c;
-  border: 1px solid #174659;
-  border-radius: 10px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.msg {
-  padding: 8px 10px;
+textarea {
+  width: 100%;
+  background: #001a1a;
+  color: #00ffff;
+  border: 1px solid #00ffff;
   border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.4;
-  word-break: break-word;
+  padding: 12px;
+  font-size: 1rem;
+  outline: none;
+  resize: vertical;
 }
 
-.msg.user {
-  background: #0f3223;
-  border-left: 3px solid #22ff88;
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.msg.ai {
-  background: #0c2636;
-  border-left: 3px solid #00f0ff;
+.action-buttons button {
+  flex: 1;
+  padding: 14px;
+  background: #00ffff;
+  color: #000000;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+#mic-btn {
+  background: rgba(0, 255, 0, 0.15);
+  color: #00ff00;
+  border: 1px solid #00ff00;
+}
+
+#reply {
+  border: 1px solid rgba(0, 255, 255, 0.5);
+  background: rgba(0, 20, 26, 0.75);
+  border-radius: 8px;
+  padding: 14px;
+  margin-top: 16px;
+  min-height: 110px;
+  text-align: left;
+  white-space: pre-wrap;
+  color: #ffffff;
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.04); }
 }
