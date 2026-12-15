@@ -152,7 +152,6 @@ button:active {
   border-color: #facc15;
 }
 
-/* API Key Search/Vault Box */
 .apikey-panel {
   background: rgba(3, 18, 28, 0.96);
   border: 1px solid rgba(250, 204, 21, 0.55);
@@ -255,6 +254,11 @@ textarea {
   letter-spacing: 1.5px;
   color: #67e8f9;
   margin-bottom: 8px;
+}
+
+.header-btns {
+  display: flex;
+  gap: 6px;
 }
 
 .mini-btn {
