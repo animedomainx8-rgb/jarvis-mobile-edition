@@ -2,7 +2,7 @@
   --orb-main: #00ffff;
   --orb-dark: #004d66;
   --bg-dark: #030912;
-  --panel-bg: rgba(0, 24, 34, 0.72);
+  --panel-bg: rgba(0, 24, 34, 0.78);
   --text-light: #f0f9ff;
 }
 
@@ -20,26 +20,26 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 18px;
+  padding: 16px;
 }
 
 .app {
   width: 100%;
-  max-width: 460px;
-  background: rgba(2, 12, 20, 0.85);
+  max-width: 470px;
+  background: rgba(2, 12, 20, 0.88);
   border: 1px solid rgba(0, 255, 255, 0.25);
   border-radius: 18px;
-  padding: 20px;
+  padding: 18px;
   box-shadow: 0 0 35px rgba(0, 255, 255, 0.12);
 }
 
 .top-bar {
   text-align: center;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 h1 {
-  font-size: 1.75rem;
+  font-size: 1.7rem;
   letter-spacing: 6px;
   text-shadow: 0 0 14px var(--orb-main);
   margin-bottom: 8px;
@@ -47,7 +47,7 @@ h1 {
 
 .status-pill {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 1.5px;
   padding: 6px 14px;
@@ -60,9 +60,9 @@ h1 {
 
 .orb-section {
   position: relative;
-  width: 170px;
-  height: 170px;
-  margin: 10px auto 20px;
+  width: 155px;
+  height: 155px;
+  margin: 8px auto 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -79,8 +79,8 @@ h1 {
 
 .orb-pulse {
   position: absolute;
-  width: 132px;
-  height: 132px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
   border: 1px solid var(--orb-main);
   opacity: 0.45;
@@ -90,8 +90,8 @@ h1 {
 
 #jarvis-orb {
   position: relative;
-  width: 116px;
-  height: 116px;
+  width: 106px;
+  height: 106px;
   border-radius: 50%;
   background: radial-gradient(circle, #ffffff 0%, var(--orb-main) 45%, var(--orb-dark) 100%);
   box-shadow: 0 0 28px var(--orb-main), inset 0 0 16px #ffffff;
@@ -103,8 +103,8 @@ h1 {
 .utility-grid,
 .primary-actions {
   display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 7px;
+  margin-bottom: 10px;
 }
 
 .state-grid {
@@ -112,7 +112,7 @@ h1 {
 }
 
 .utility-grid {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .primary-actions {
@@ -123,15 +123,15 @@ h1 {
 
 button {
   border-radius: 9px;
-  padding: 10px 8px;
-  font-size: 0.78rem;
+  padding: 9px 6px;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.15s ease, background 0.2s ease;
 }
 
 button:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .state-grid button {
@@ -146,12 +146,77 @@ button:active {
   border: 1px solid rgba(125, 211, 252, 0.4);
 }
 
+#apikey-toggle-btn.active {
+  background: rgba(250, 204, 21, 0.25);
+  color: #fef08a;
+  border-color: #facc15;
+}
+
+/* API Key Search/Vault Box */
+.apikey-panel {
+  background: rgba(3, 18, 28, 0.96);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.apikey-panel.hidden {
+  display: none;
+}
+
+.apikey-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+  color: #fde047;
+  margin-bottom: 8px;
+}
+
+.apikey-search-row {
+  display: flex;
+  gap: 6px;
+}
+
+.apikey-input {
+  flex: 1;
+  background: #010b12;
+  color: #ffffff;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.save-key-btn {
+  background: #facc15;
+  color: #090d16;
+  border: none;
+  padding: 0 12px;
+}
+
+.del-key-btn {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  padding: 0 10px;
+}
+
+.key-status-msg {
+  font-size: 0.74rem;
+  color: #a5f3fc;
+  margin-top: 6px;
+}
+
 #mic-btn {
   background: rgba(34, 197, 94, 0.16);
   color: #4ade80;
   border: 1px solid #22c55e;
   padding: 13px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 #send-btn {
@@ -159,7 +224,7 @@ button:active {
   color: #001018;
   border: none;
   padding: 13px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 textarea {
@@ -168,14 +233,14 @@ textarea {
   color: var(--text-light);
   border: 1px solid rgba(0, 255, 255, 0.45);
   border-radius: 10px;
-  padding: 12px;
-  font-size: 0.95rem;
+  padding: 11px;
+  font-size: 0.92rem;
   outline: none;
   resize: vertical;
 }
 
 .output-section {
-  margin-top: 14px;
+  margin-top: 12px;
   background: var(--panel-bg);
   border: 1px solid rgba(0, 255, 255, 0.35);
   border-radius: 10px;
@@ -193,21 +258,21 @@ textarea {
 }
 
 .mini-btn {
-  padding: 4px 10px;
-  font-size: 0.7rem;
+  padding: 4px 9px;
+  font-size: 0.68rem;
   background: rgba(255, 255, 255, 0.08);
   color: #e2e8f0;
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 #reply {
-  min-height: 95px;
-  max-height: 260px;
+  min-height: 90px;
+  max-height: 250px;
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--text-light);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   line-height: 1.5;
 }
 
