@@ -28,18 +28,38 @@
       <button type="button" onclick="setJarvisVisualState('SPEAKING')">SPEAKING</button>
     </section>
 
-    <!-- Media & Quick Actions (No Camera / No Selfie) -->
+    <!-- Media, Quick Status & API Key Toggle -->
     <section class="utility-grid">
       <button type="button" onclick="openMediaPicker('image/*')">🖼️ PHOTOS</button>
       <button type="button" onclick="openMediaPicker('video/*')">🎬 VIDEOS</button>
-      <button type="button" onclick="runQuickStatus()">⚡ QUICK STATUS</button>
+      <button type="button" onclick="runQuickStatus()">⚡ STATUS</button>
+      <button type="button" id="apikey-toggle-btn" onclick="toggleApiKeyBox()">🔑 API KEY</button>
     </section>
 
     <input type="file" id="media-picker" hidden onchange="handleMediaSelected(event)" />
 
+    <!-- API Key Search / Input Box (Saved only in your phone browser) -->
+    <section id="apikey-panel" class="apikey-panel hidden">
+      <div class="apikey-header">
+        <span>🔑 API KEY VAULT (LOCAL BROWSER ONLY)</span>
+        <button type="button" class="mini-btn" onclick="toggleApiKeyBox()">✕</button>
+      </div>
+      <div class="apikey-search-row">
+        <input
+          type="password"
+          id="api-key-input"
+          class="apikey-input"
+          placeholder="ఇక్కడ మీ API Key పేస్ట్ చేయండి..."
+        />
+        <button type="button" class="save-key-btn" onclick="saveApiKey()">SAVE</button>
+        <button type="button" class="del-key-btn" onclick="removeApiKey()">DEL</button>
+      </div>
+      <div id="key-status-msg" class="key-status-msg"></div>
+    </section>
+
     <!-- Prompt Input -->
     <section class="input-section">
-      <textarea id="prompt" rows="3" placeholder="జార్విస్‌ని ఏదైనా అడగండి లేదా కమాండ్ రాయండి...">Hello J.A.R.V.I.S</textarea>
+      <textarea id="prompt" rows="3" placeholder="జార్విస్‌ని ఏదైనా అడగండి...">Hello J.A.R.V.I.S</textarea>
       <div class="primary-actions">
         <button type="button" id="mic-btn" onclick="startVoice()">🎙️ VOICE</button>
         <button type="button" id="send-btn" onclick="ask()">⚡ SEND REQUEST</button>
