@@ -1,6 +1,4 @@
-// GitHub లో API Key పెట్టకుండా Cloudflare Worker URL ఇక్కడ పెట్టండి (లేదా ఖాళీగా ఉంచండి)
-const WORKER_PROXY_URL = ""; // ఉదాహరణ: "https://your-worker.workers.dev/ask"
-const DIRECT_GEMINI_KEY = ""; // ప్రత్యామ్నాయం మాత్రమే (GitHub లో పెట్టకపోవడమే మంచిది)
+const STORAGE_KEY_NAME = "jarvis_user_api_key";
 
 const orb = document.getElementById("jarvis-orb");
 const ring = document.getElementById("orb-ring");
@@ -9,6 +7,10 @@ const statusEl = document.getElementById("status");
 const replyEl = document.getElementById("reply");
 const promptEl = document.getElementById("prompt");
 const mediaPicker = document.getElementById("media-picker");
+const apiKeyPanel = document.getElementById("apikey-panel");
+const apiKeyToggleBtn = document.getElementById("apikey-toggle-btn");
+const apiKeyInput = document.getElementById("api-key-input");
+const keyStatusMsg = document.getElementById("key-status-msg");
 
 const STATES = {
   IDLE: {
@@ -53,12 +55,56 @@ function setJarvisVisualState(state) {
   }
 }
 
+// 🔑 API KEY SEARCH / VAULT CONTROLS (Only stored on your device)
+function getSavedApiKey() {
+  return (localStorage.getItem(STORAGE_KEY_NAME) || "").trim();
+}
+
+function updateKeyBadge() {
+  const saved = getSavedApiKey();
+  if (keyStatusMsg) {
+    keyStatusMsg.innerText = saved
+      ? `✓ API Key సేవ్ అయి ఉంది (${saved.slice(0, 6)}••••)`
+      : "⚠️ ఇంకా API Key సేవ్ చేయలేదు.";
+  }
+}
+
+function toggleApiKeyBox() {
+  if (!apiKeyPanel) return;
+  const isHidden = apiKeyPanel.classList.toggle("hidden");
+  if (apiKeyToggleBtn) apiKeyToggleBtn.classList.toggle("active", !isHidden);
+  if (!isHidden) {
+    const saved = getSavedApiKey();
+    if (apiKeyInput) apiKeyInput.value = saved;
+    updateKeyBadge();
+    if (apiKeyInput) apiKeyInput.focus();
+  }
+}
+
+function saveApiKey() {
+  const val = (apiKeyInput?.value || "").trim();
+  if (!val) {
+    if (keyStatusMsg) keyStatusMsg.innerText = "⚠️ ముందు బాక్స్‌లో మీ API Key పేస్ట్ చేయండి!";
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY_NAME, val);
+  updateKeyBadge();
+  replyEl.innerText = "✓ API Key మీ ఫోన్ బ్రౌజర్‌లో సేవ్ అయింది! ఇప్పుడు SEND REQUEST నొక్కండి.";
+}
+
+function removeApiKey() {
+  localStorage.removeItem(STORAGE_KEY_NAME);
+  if (apiKeyInput) apiKeyInput.value = "";
+  updateKeyBadge();
+  replyEl.innerText = "API Key తొలగించబడింది.";
+}
+
 function clearOutput() {
   replyEl.innerText = "Cleared. Ready for new command.";
   setJarvisVisualState("IDLE");
 }
 
-// PHOTOS / VIDEOS (గ్యాలరీ నుండి సెలెక్ట్ చేయడం — కెమెరా/సెల్ఫీ లేదు)
+// PHOTOS / VIDEOS
 function openMediaPicker(acceptType) {
   if (!mediaPicker) return;
   mediaPicker.removeAttribute("capture");
@@ -80,21 +126,21 @@ function handleMediaSelected(event) {
   event.target.value = "";
 }
 
-// కొత్త ఫీచర్: QUICK STATUS (తేదీ, సమయం, నెట్‌వర్క్, బ్రౌజర్ వివరాల రిపోర్ట్)
+// QUICK STATUS
 function runQuickStatus() {
   setJarvisVisualState("THINKING");
   const now = new Date();
   const dateStr = now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const netStatus = navigator.onLine ? "ONLINE" : "OFFLINE";
-  const platform = navigator.platform || "Mobile Web";
+  const keyReady = getSavedApiKey() ? "SAVED ✓" : "MISSING ⚠️";
 
   const report =
     `⚡ J.A.R.V.I.S QUICK STATUS\n` +
     `• Date: ${dateStr}\n` +
     `• Time: ${timeStr}\n` +
     `• Network: ${netStatus}\n` +
-    `• Platform: ${platform}`;
+    `• API Key: ${keyReady}`;
 
   replyEl.innerText = report;
   setJarvisVisualState("SPEAKING");
@@ -104,7 +150,16 @@ function runQuickStatus() {
 async function ask() {
   const text = promptEl.value.trim();
   if (!text) {
-    replyEl.innerText = "దయచేసి ముందు ఏదైనా ప్రశ్న లేదా కమాండ్ రాయండి.";
+    replyEl.innerText = "దయచేసి ముందు ఏదైనా ప్రశ్న రాయండి.";
+    return;
+  }
+
+  const apiKey = getSavedApiKey();
+  if (!apiKey) {
+    replyEl.innerText = "⚠️ ముందు పైన ఉన్న '🔑 API KEY' బటన్ నొక్కి, బాక్స్‌లో మీ API Key పేస్ట్ చేసి SAVE నొక్కండి.";
+    if (apiKeyPanel && apiKeyPanel.classList.contains("hidden")) {
+      toggleApiKeyBox();
+    }
     return;
   }
 
@@ -112,48 +167,30 @@ async function ask() {
   replyEl.innerText = "PROCESSING...";
 
   try {
-    let answer = "";
-
-    if (WORKER_PROXY_URL) {
-      const res = await fetch(WORKER_PROXY_URL, {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || `Worker HTTP ${res.status}`);
+        body: JSON.stringify({
+          contents: [{ parts: [{ text }] }]
+        })
       }
-      answer = data.reply || data.text || JSON.stringify(data);
-    } else if (DIRECT_GEMINI_KEY) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(DIRECT_GEMINI_KEY)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text }] }]
-          })
-        }
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || `Gemini HTTP ${res.status}`);
-      }
-      answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned.";
-    } else {
-      throw new Error(
-        "API Key ఎక్కడ పెట్టాలో సెట్ చేయలేదు! GitHub లో కాకుండా Cloudflare Worker లో GEMINI_API_KEY పెట్టి WORKER_PROXY_URL లింక్ ఇక్కడ చేర్చండి."
-      );
+    );
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error?.message || `HTTP ${res.status}`);
     }
 
+    const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned.";
     replyEl.innerText = answer;
     setJarvisVisualState("SPEAKING");
     speakText(answer);
   } catch (err) {
     replyEl.innerText = `ERROR: ${err.message}`;
     if (statusEl) {
-      statusEl.innerText = "ERROR • CHECK CONFIG";
+      statusEl.innerText = "ERROR • CHECK API KEY";
       statusEl.style.color = "#f87171";
       statusEl.style.borderColor = "#f87171";
     }
@@ -169,7 +206,7 @@ function startVoice() {
   }
 
   const recognition = new SpeechRecognition();
-  recognition.lang = "te-IN"; // తెలుగు/ఇంగ్లీష్ వాయిస్ కోసం; ఇంగ్లీష్ మాత్రమే కావాలంటే "en-IN" మార్చొచ్చు
+  recognition.lang = "te-IN";
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
