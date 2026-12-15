@@ -1,4 +1,5 @@
 const STORAGE_KEY_NAME = "jarvis_user_api_key";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const orb = document.getElementById("jarvis-orb");
 const ring = document.getElementById("orb-ring");
@@ -11,6 +12,9 @@ const apiKeyPanel = document.getElementById("apikey-panel");
 const apiKeyToggleBtn = document.getElementById("apikey-toggle-btn");
 const apiKeyInput = document.getElementById("api-key-input");
 const keyStatusMsg = document.getElementById("key-status-msg");
+
+let lastReplyText = "";
+let speakFallbackTimer = null;
 
 const STATES = {
   IDLE: {
@@ -55,7 +59,7 @@ function setJarvisVisualState(state) {
   }
 }
 
-// 🔑 API KEY SEARCH / VAULT CONTROLS (Only stored on your device)
+// 🔑 API KEY VAULT CONTROLS
 function getSavedApiKey() {
   return (localStorage.getItem(STORAGE_KEY_NAME) || "").trim();
 }
@@ -89,7 +93,7 @@ function saveApiKey() {
   }
   localStorage.setItem(STORAGE_KEY_NAME, val);
   updateKeyBadge();
-  replyEl.innerText = "✓ API Key మీ ఫోన్ బ్రౌజర్‌లో సేవ్ అయింది! ఇప్పుడు SEND REQUEST నొక్కండి.";
+  replyEl.innerText = "✓ API Key మీ ఫోన్ బ్రౌజర్‌లో సేవ్ అయింది! ఇప్పుడు SEND REQUEST లేదా VOICE నొక్కండి.";
 }
 
 function removeApiKey() {
@@ -100,6 +104,11 @@ function removeApiKey() {
 }
 
 function clearOutput() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  clearTimeout(speakFallbackTimer);
+  lastReplyText = "";
   replyEl.innerText = "Cleared. Ready for new command.";
   setJarvisVisualState("IDLE");
 }
@@ -140,17 +149,47 @@ function runQuickStatus() {
     `• Date: ${dateStr}\n` +
     `• Time: ${timeStr}\n` +
     `• Network: ${netStatus}\n` +
+    `• Model: ${GEMINI_MODEL}\n` +
     `• API Key: ${keyReady}`;
 
+  lastReplyText = report;
   replyEl.innerText = report;
-  setJarvisVisualState("SPEAKING");
   speakText(`System online. Current time is ${timeStr}.`);
 }
 
-async function ask() {
-  const text = promptEl.value.trim();
+// "Hello Jarvis" అని చెబితే లేదా టైప్ చేస్తే "Hello Boss" అని చెప్పే ప్రత్యేక రిప్లై
+function checkWakeGreeting(rawText) {
+  const normalized = (rawText || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (
+    normalized === "hello jarvis" ||
+    normalized === "hi jarvis" ||
+    normalized === "hey jarvis" ||
+    normalized === "హలో జార్విస్" ||
+    normalized === "హాయ్ జార్విస్"
+  ) {
+    return "Hello Boss";
+  }
+  return null;
+}
+
+async function ask(overrideText) {
+  const text = (typeof overrideText === "string" ? overrideText : promptEl.value).trim();
   if (!text) {
-    replyEl.innerText = "దయచేసి ముందు ఏదైనా ప్రశ్న రాయండి.";
+    replyEl.innerText = "దయచేసి ముందు ఏదైనా ప్రశ్న రాయండి లేదా VOICE బటన్ నొక్కండి.";
+    return;
+  }
+
+  // ముందుగా "Hello Jarvis" గ్రీటింగ్ చెక్ చేస్తుంది
+  const greetingReply = checkWakeGreeting(text);
+  if (greetingReply) {
+    lastReplyText = greetingReply;
+    replyEl.innerText = greetingReply;
+    speakText(greetingReply);
     return;
   }
 
@@ -168,7 +207,7 @@ async function ask() {
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -184,13 +223,13 @@ async function ask() {
     }
 
     const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned.";
+    lastReplyText = answer;
     replyEl.innerText = answer;
-    setJarvisVisualState("SPEAKING");
     speakText(answer);
   } catch (err) {
     replyEl.innerText = `ERROR: ${err.message}`;
     if (statusEl) {
-      statusEl.innerText = "ERROR • CHECK API KEY";
+      statusEl.innerText = "ERROR • CHECK MODEL / KEY";
       statusEl.style.color = "#f87171";
       statusEl.style.borderColor = "#f87171";
     }
@@ -206,19 +245,27 @@ function startVoice() {
   }
 
   const recognition = new SpeechRecognition();
-  recognition.lang = "te-IN";
+  recognition.lang = "en-IN";
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
   recognition.onstart = () => {
     setJarvisVisualState("LISTENING");
-    replyEl.innerText = "🎙️ వింటున్నాను... మాట్లాడండి.";
+    replyEl.innerText = "🎙️ వింటున్నాను... 'Hello Jarvis' అని చెప్పండి.";
   };
 
   recognition.onresult = (event) => {
     const spoken = event.results[0][0].transcript;
     promptEl.value = spoken;
-    ask();
+
+    const greetingReply = checkWakeGreeting(spoken);
+    if (greetingReply) {
+      lastReplyText = greetingReply;
+      replyEl.innerText = greetingReply;
+      speakText(greetingReply);
+    } else {
+      ask(spoken);
+    }
   };
 
   recognition.onerror = (event) => {
@@ -240,24 +287,70 @@ function startVoice() {
   }
 }
 
+function speakLastReply() {
+  const txt = lastReplyText || replyEl?.innerText || "";
+  if (!txt || txt === "Waiting for response...") return;
+  speakText(txt);
+}
+
 function speakText(text) {
+  clearTimeout(speakFallbackTimer);
+
   if (!("speechSynthesis" in window) || !text) {
-    setTimeout(() => setJarvisVisualState("IDLE"), 2200);
+    setJarvisVisualState("SPEAKING");
+    speakFallbackTimer = setTimeout(() => setJarvisVisualState("IDLE"), 2200);
     return;
   }
 
   try {
     window.speechSynthesis.cancel();
-    const cleanText = text.replace(/[*#`]/g, "").slice(0, 320);
+    window.speechSynthesis.resume();
+
+    const cleanText = text.replace(/[*#`•⚡]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
+    if (!cleanText) {
+      setJarvisVisualState("IDLE");
+      return;
+    }
+
     const utterance = new SpeechSynthesisUtterance(cleanText);
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const hasTelugu = /[\u0C00-\u0C7F]/.test(cleanText);
+
+    const matchedVoice = voices.find((v) =>
+      hasTelugu ? v.lang.toLowerCase().startsWith("te") : v.lang.toLowerCase().startsWith("en")
+    );
+    if (matchedVoice) {
+      utterance.voice = matchedVoice;
+      utterance.lang = matchedVoice.lang;
+    } else {
+      utterance.lang = hasTelugu ? "te-IN" : "en-US";
+    }
+
     utterance.rate = 1.0;
     utterance.pitch = 1.0;
-    utterance.onend = () => setJarvisVisualState("IDLE");
-    utterance.onerror = () => setJarvisVisualState("IDLE");
+
+    setJarvisVisualState("SPEAKING");
+    speakFallbackTimer = setTimeout(() => setJarvisVisualState("IDLE"), 6000);
+
+    utterance.onend = () => {
+      clearTimeout(speakFallbackTimer);
+      setJarvisVisualState("IDLE");
+    };
+    utterance.onerror = () => {
+      clearTimeout(speakFallbackTimer);
+      setJarvisVisualState("IDLE");
+    };
+
     window.speechSynthesis.speak(utterance);
   } catch {
-    setTimeout(() => setJarvisVisualState("IDLE"), 2200);
+    setJarvisVisualState("IDLE");
   }
+}
+
+if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    window.speechSynthesis.getVoices();
+  };
 }
 
 setJarvisVisualState("IDLE");
