@@ -59,7 +59,7 @@
 
     <!-- Prompt Input -->
     <section class="input-section">
-      <textarea id="prompt" rows="3" placeholder="జార్విస్‌ని ఏదైనా అడగండి...">Hello J.A.R.V.I.S</textarea>
+      <textarea id="prompt" rows="3" placeholder="జార్విస్‌ని ఏదైనా అడగండి...">Hello Jarvis</textarea>
       <div class="primary-actions">
         <button type="button" id="mic-btn" onclick="startVoice()">🎙️ VOICE</button>
         <button type="button" id="send-btn" onclick="ask()">⚡ SEND REQUEST</button>
@@ -70,7 +70,10 @@
     <section class="output-section">
       <div class="output-header">
         <span>RESPONSE</span>
-        <button type="button" class="mini-btn" onclick="clearOutput()">CLEAR</button>
+        <div class="header-btns">
+          <button type="button" class="mini-btn" onclick="speakLastReply()">🔊 SPEAK</button>
+          <button type="button" class="mini-btn" onclick="clearOutput()">CLEAR</button>
+        </div>
       </div>
       <div id="reply">Waiting for response...</div>
     </section>
