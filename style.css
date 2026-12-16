@@ -21,6 +21,12 @@ body {
   justify-content: center;
   align-items: center;
   padding: 16px;
+  transition: background 0.35s ease, filter 0.35s ease;
+}
+
+body.night-mode {
+  background: radial-gradient(circle at top, #090d1a 0%, #020307 80%);
+  filter: brightness(0.88);
 }
 
 .app {
@@ -99,19 +105,16 @@ h1 {
   transition: all 0.35s ease;
 }
 
-.state-grid,
-.utility-grid,
+.mode-grid,
+.new-tools-grid,
 .primary-actions {
   display: grid;
   gap: 7px;
   margin-bottom: 10px;
 }
 
-.state-grid {
-  grid-template-columns: repeat(4, 1fr);
-}
-
-.utility-grid {
+.mode-grid,
+.new-tools-grid {
   grid-template-columns: repeat(4, 1fr);
 }
 
@@ -124,7 +127,7 @@ h1 {
 button {
   border-radius: 9px;
   padding: 9px 6px;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease, background 0.2s ease;
@@ -134,80 +137,16 @@ button:active {
   transform: scale(0.96);
 }
 
-.state-grid button {
-  background: rgba(0, 255, 255, 0.08);
-  color: var(--text-light);
-  border: 1px solid rgba(0, 255, 255, 0.4);
+.mode-grid button {
+  background: rgba(168, 85, 247, 0.14);
+  color: #f3e8ff;
+  border: 1px solid rgba(192, 132, 252, 0.45);
 }
 
-.utility-grid button {
-  background: rgba(14, 165, 233, 0.12);
+.new-tools-grid button {
+  background: rgba(14, 165, 233, 0.14);
   color: #bae6fd;
-  border: 1px solid rgba(125, 211, 252, 0.4);
-}
-
-#apikey-toggle-btn.active {
-  background: rgba(250, 204, 21, 0.25);
-  color: #fef08a;
-  border-color: #facc15;
-}
-
-.apikey-panel {
-  background: rgba(3, 18, 28, 0.96);
-  border: 1px solid rgba(250, 204, 21, 0.55);
-  border-radius: 12px;
-  padding: 10px;
-  margin-bottom: 12px;
-}
-
-.apikey-panel.hidden {
-  display: none;
-}
-
-.apikey-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.68rem;
-  letter-spacing: 1px;
-  color: #fde047;
-  margin-bottom: 8px;
-}
-
-.apikey-search-row {
-  display: flex;
-  gap: 6px;
-}
-
-.apikey-input {
-  flex: 1;
-  background: #010b12;
-  color: #ffffff;
-  border: 1px solid rgba(250, 204, 21, 0.5);
-  border-radius: 8px;
-  padding: 9px 10px;
-  font-size: 0.84rem;
-  outline: none;
-}
-
-.save-key-btn {
-  background: #facc15;
-  color: #090d16;
-  border: none;
-  padding: 0 12px;
-}
-
-.del-key-btn {
-  background: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
-  border: 1px solid rgba(248, 113, 113, 0.5);
-  padding: 0 10px;
-}
-
-.key-status-msg {
-  font-size: 0.74rem;
-  color: #a5f3fc;
-  margin-top: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
 }
 
 #mic-btn {
