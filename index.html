@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Personal AI — J.A.R.V.I.S</title>
+  <!-- OCR (ఇమేజ్/స్క్రీన్‌షాట్ మీద అక్షరాలు చదవడానికి) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -19,65 +21,76 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 20px;
+      padding: 18px;
     }
 
     .screen {
       width: 100%;
-      max-width: 410px;
+      max-width: 420px;
       background: #0c0d16;
       border-radius: 26px;
-      padding: 28px 20px 24px;
+      padding: 24px 18px 22px;
       text-align: center;
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .top-circle {
-      width: 82px;
-      height: 82px;
-      margin: 0 auto 24px;
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 18px;
       border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.35);
-      background: #121322;
+      border: 1.5px solid rgba(165, 180, 252, 0.45);
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.25), #121322);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 700;
       letter-spacing: 1px;
       color: #ffffff;
       cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .top-circle.loading {
+      animation: pulseOrb 1s infinite alternate;
+      box-shadow: 0 0 24px rgba(129, 140, 248, 0.65);
+    }
+
+    @keyframes pulseOrb {
+      from { transform: scale(0.96); }
+      to { transform: scale(1.06); }
     }
 
     .tag {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       letter-spacing: 2.2px;
       color: #a5b4fc;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       text-transform: uppercase;
     }
 
     h1 {
-      font-size: 2rem;
+      font-size: 1.85rem;
       font-weight: 700;
       line-height: 1.15;
       color: #ffffff;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .sub {
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       line-height: 1.45;
       color: #9ca3af;
-      max-width: 310px;
-      margin: 0 auto 24px;
+      max-width: 320px;
+      margin: 0 auto 18px;
     }
 
     .card-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-bottom: 18px;
+      gap: 9px;
+      margin-bottom: 14px;
       text-align: left;
     }
 
@@ -86,7 +99,7 @@
       background: #141626;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 12px 14px;
       color: #f9fafb;
       display: flex;
       justify-content: space-between;
@@ -99,27 +112,45 @@
     }
 
     .card-title {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 600;
       display: block;
       margin-bottom: 2px;
     }
 
     .card-sub {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       color: #9ca3af;
       display: block;
     }
 
     .card-arrow {
-      color: #9ca3af;
-      font-size: 1rem;
+      color: #a5b4fc;
+      font-size: 0.95rem;
+    }
+
+    .tool-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .pill-btn {
+      background: #15182b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      padding: 9px 6px;
+      color: #e5e7eb;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .ask-bar {
       display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 7px;
+      margin-bottom: 10px;
     }
 
     .ask-input {
@@ -127,9 +158,9 @@
       background: #141626;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px;
-      padding: 11px 13px;
+      padding: 11px 12px;
       color: #ffffff;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       outline: none;
     }
 
@@ -138,20 +169,109 @@
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
-      padding: 0 13px;
-      font-size: 0.82rem;
+      padding: 0 12px;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .key-box {
+    /* స్క్రీన్‌షాట్ ప్రివ్యూ + పైన పడే అక్షరాల ఓవర్‌లే + లోడింగ్ బార్ */
+    .scan-stage {
       display: none;
-      gap: 6px;
-      margin-bottom: 12px;
+      position: relative;
+      background: #111322;
+      border: 1px solid rgba(165, 180, 252, 0.35);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      text-align: left;
     }
 
-    .key-box.open {
-      display: flex;
+    .scan-stage.active {
+      display: block;
+    }
+
+    .scan-img-wrap {
+      position: relative;
+      max-height: 220px;
+      overflow: hidden;
+      background: #070810;
+    }
+
+    .scan-img-wrap img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .overlay-words {
+      position: absolute;
+      inset: 0;
+      padding: 10px;
+      background: rgba(7, 9, 20, 0.68);
+      color: #c7d2fe;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      pointer-events: none;
+    }
+
+    .loading-bar-wrap {
+      padding: 8px 12px;
+      background: #16192e;
+      font-size: 0.76rem;
+      color: #a5b4fc;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #818cf8;
+      transition: width 0.2s ease;
+    }
+
+    /* Coding Pad & API Key Drawer */
+    .drawer {
+      display: none;
+      background: #121426;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .drawer.open {
+      display: block;
+    }
+
+    .pad-keys {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pad-keys button {
+      background: #1b1f38;
+      color: #e0e7ff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
     }
 
     .reply-area {
@@ -159,18 +279,22 @@
       background: #111321;
       border: 1px solid rgba(255, 255, 255, 0.07);
       border-radius: 14px;
-      padding: 13px 14px;
-      font-size: 0.88rem;
+      padding: 12px 13px;
+      font-size: 0.86rem;
       line-height: 1.5;
       color: #e5e7eb;
-      min-height: 64px;
+      min-height: 62px;
+      max-height: 220px;
+      overflow-y: auto;
       white-space: pre-wrap;
     }
 
     .mini-row {
       display: flex;
-      justify-content: flex-end;
-      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-top: 8px;
     }
 
@@ -185,7 +309,7 @@
 </head>
 <body>
   <main class="screen">
-    <div class="top-circle" onclick="voiceAsk()" title="Tap to speak">AI</div>
+    <div id="topOrb" class="top-circle" onclick="voiceAsk()" title="Tap to speak">AI</div>
 
     <div class="tag">• Your Personal AI</div>
     <h1>How can I help today?</h1>
@@ -200,10 +324,10 @@
         <span class="card-arrow">↗</span>
       </button>
 
-      <button type="button" class="card-btn" onclick="sendText('Give me today weather tip and a quick productivity idea.')">
+      <button type="button" class="card-btn" onclick="openScreenScan()">
         <div>
-          <span class="card-title">◎ Daily check-in</span>
-          <span class="card-sub">Get a quick daily tip</span>
+          <span class="card-title">📸 Screenshot / Image Reader</span>
+          <span class="card-sub">Drop text on image, load &amp; speak aloud</span>
         </div>
         <span class="card-arrow">↗</span>
       </button>
@@ -217,38 +341,97 @@
       </button>
     </div>
 
+    <input type="file" id="shotInput" accept="image/*" hidden onchange="handleScreenshotScan(event)" />
+
+    <div class="tool-pills">
+      <button type="button" class="pill-btn" onclick="openScreenScan()">📸 Scan Text</button>
+      <button type="button" class="pill-btn" onclick="toggleDrawer('codePad')">⌨️ Code Pad</button>
+      <button type="button" class="pill-btn" onclick="runOnceADayCheck()">📅 Daily Lock</button>
+    </div>
+
     <div class="ask-bar">
       <input type="text" id="qInput" class="ask-input" placeholder="Ask anything or say Hello Jarvis..." />
       <button type="button" class="action-btn" onclick="voiceAsk()">🎙️</button>
       <button type="button" class="action-btn" onclick="sendText()">Ask</button>
     </div>
 
-    <div id="keyBox" class="key-box">
-      <input type="password" id="keyInput" class="ask-input" placeholder="Paste Gemini API key..." />
-      <button type="button" class="action-btn" onclick="saveKey()">Save</button>
+    <!-- Screenshot Overlay + Loading + Speech -->
+    <div id="scanStage" class="scan-stage">
+      <div class="scan-img-wrap">
+        <img id="scanPreview" alt="Uploaded screenshot" />
+        <div id="overlayWords" class="overlay-words">Reading text from image...</div>
+      </div>
+      <div class="loading-bar-wrap">
+        <div id="scanStatusText">Loading OCR engine... 0%</div>
+        <div class="progress-track">
+          <div id="scanProgressFill" class="progress-fill"></div>
+        </div>
+      </div>
     </div>
 
-    <div id="replyBox" class="reply-area">Ready. Tap a card, type a question, or tap 🎙️.</div>
+    <!-- Coding Keypad Drawer -->
+    <div id="codePad" class="drawer">
+      <input
+        type="text"
+        id="cmdFilter"
+        class="ask-input"
+        placeholder="Search quick prompt (html, js, debug)..."
+        oninput="applyQuickCmd(this.value)"
+      />
+      <div class="pad-keys">
+        <button type="button" onclick="insertSym('{ }')">{ }</button>
+        <button type="button" onclick="insertSym('( )')">( )</button>
+        <button type="button" onclick="insertSym('[ ]')">[ ]</button>
+        <button type="button" onclick="insertSym('=>')">=&gt;</button>
+        <button type="button" onclick="insertSym(';')">;</button>
+      </div>
+    </div>
+
+    <!-- API Key Drawer -->
+    <div id="keyDrawer" class="drawer">
+      <div style="display:flex; gap:6px;">
+        <input type="password" id="keyInput" class="ask-input" placeholder="Paste Gemini API key..." />
+        <button type="button" class="action-btn" onclick="saveKey()">Save</button>
+      </div>
+    </div>
+
+    <div id="replyBox" class="reply-area">Ready. Tap a card, scan a screenshot, or say "Hello Jarvis".</div>
 
     <div class="mini-row">
       <button type="button" class="link-btn" onclick="speakReply()">🔊 Speak</button>
-      <button type="button" class="link-btn" onclick="toggleKeyBox()">🔑 API Key</button>
+      <button type="button" class="link-btn" onclick="toggleDrawer('keyDrawer')">🔑 API Key</button>
     </div>
   </main>
 
   <script>
     const MODEL = "gemini-3.5-flash-lite";
     const KEY_STORAGE = "jarvis_personal_ai_key";
+    const DAILY_LOCK_KEY = "jarvis_once_a_day_ts";
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+    const topOrb = document.getElementById("topOrb");
     const qInput = document.getElementById("qInput");
     const replyBox = document.getElementById("replyBox");
-    const keyBox = document.getElementById("keyBox");
+    const shotInput = document.getElementById("shotInput");
+    const scanStage = document.getElementById("scanStage");
+    const scanPreview = document.getElementById("scanPreview");
+    const overlayWords = document.getElementById("overlayWords");
+    const scanStatusText = document.getElementById("scanStatusText");
+    const scanProgressFill = document.getElementById("scanProgressFill");
     const keyInput = document.getElementById("keyInput");
 
     let latestReply = "";
 
-    function toggleKeyBox() {
-      keyBox.classList.toggle("open");
-      if (keyBox.classList.contains("open")) {
+    function setOrbLoading(isLoading) {
+      if (!topOrb) return;
+      topOrb.classList.toggle("loading", Boolean(isLoading));
+    }
+
+    function toggleDrawer(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("open");
+      if (id === "keyDrawer" && el.classList.contains("open")) {
         keyInput.value = localStorage.getItem(KEY_STORAGE) || "";
         keyInput.focus();
       }
@@ -258,8 +441,99 @@
       const k = keyInput.value.trim();
       if (!k) return;
       localStorage.setItem(KEY_STORAGE, k);
-      keyBox.classList.remove("open");
+      document.getElementById("keyDrawer").classList.remove("open");
       replyBox.innerText = "✓ API key saved in this browser.";
+    }
+
+    function insertSym(sym) {
+      const start = qInput.selectionStart ?? qInput.value.length;
+      const end = qInput.selectionEnd ?? qInput.value.length;
+      qInput.value = qInput.value.slice(0, start) + sym + qInput.value.slice(end);
+      qInput.focus();
+    }
+
+    function applyQuickCmd(val) {
+      const q = (val || "").toLowerCase().trim();
+      if (q === "html") qInput.value = "Write a clean responsive HTML5 page template.";
+      else if (q === "js") qInput.value = "Give a clean JavaScript fetch async/await example.";
+      else if (q === "debug") qInput.value = "Find and fix bugs in this code:\n";
+    }
+
+    // రోజుకు ఒక్కసారే ట్రిగ్గర్ అయ్యే లాక్
+    function runOnceADayCheck() {
+      const now = Date.now();
+      const last = Number(localStorage.getItem(DAILY_LOCK_KEY) || 0);
+      if (now - last < ONE_DAY_MS) {
+        const hrsLeft = Math.ceil((ONE_DAY_MS - (now - last)) / (60 * 60 * 1000));
+        const msg = `Daily message already sent today. Next in ~${hrsLeft}h.`;
+        replyBox.innerText = msg;
+        speak(msg);
+        return;
+      }
+      localStorage.setItem(DAILY_LOCK_KEY, String(now));
+      const dailyMsg = "Daily check-in unlocked once for today, Boss.";
+      latestReply = dailyMsg;
+      replyBox.innerText = dailyMsg;
+      speak(dailyMsg);
+    }
+
+    // స్క్రీన్‌షాట్ / ఇమేజ్ మీద అక్షరాలు పడి లోడింగ్ అయ్యి చెప్పే ఫీచర్
+    function openScreenScan() {
+      shotInput.value = "";
+      shotInput.click();
+    }
+
+    async function handleScreenshotScan(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        scanStage.classList.add("active");
+        scanPreview.src = e.target.result;
+        overlayWords.innerText = "Scanning letters on screenshot...";
+        scanStatusText.innerText = "Loading text... 5%";
+        scanProgressFill.style.width = "5%";
+        setOrbLoading(true);
+
+        try {
+          if (typeof Tesseract === "undefined") {
+            throw new Error("OCR library not loaded.");
+          }
+
+          const result = await Tesseract.recognize(e.target.result, "eng+tel", {
+            logger: (m) => {
+              if (m.status === "recognizing text" && typeof m.progress === "number") {
+                const pct = Math.min(99, Math.round(m.progress * 100));
+                scanProgressFill.style.width = pct + "%";
+                scanStatusText.innerText = `Loading text & reading... ${pct}%`;
+                overlayWords.innerText = `Extracting words... ${pct}%`;
+              }
+            }
+          });
+
+          const extracted = (result.data && result.data.text ? result.data.text : "").trim();
+          scanProgressFill.style.width = "100%";
+          scanStatusText.innerText = "Completed • Speaking text...";
+
+          if (!extracted) {
+            overlayWords.innerText = "No clear text found on image.";
+            replyBox.innerText = "No text detected on that screenshot.";
+            speak("No text found on image.");
+          } else {
+            overlayWords.innerText = extracted;
+            latestReply = extracted;
+            replyBox.innerText = extracted;
+            speak(extracted);
+          }
+        } catch (err) {
+          overlayWords.innerText = "Scan error: " + err.message;
+          replyBox.innerText = "Error reading screenshot: " + err.message;
+        } finally {
+          setOrbLoading(false);
+        }
+      };
+      reader.readAsDataURL(file);
     }
 
     function checkGreeting(text) {
@@ -286,10 +560,11 @@
       const apiKey = (localStorage.getItem(KEY_STORAGE) || "").trim();
       if (!apiKey) {
         replyBox.innerText = "Tap '🔑 API Key' below to save your Gemini key first.";
-        keyBox.classList.add("open");
+        document.getElementById("keyDrawer").classList.add("open");
         return;
       }
 
+      setOrbLoading(true);
       replyBox.innerText = "Thinking...";
       try {
         const res = await fetch(
@@ -308,6 +583,8 @@
         speak(ans);
       } catch (e) {
         replyBox.innerText = "Error: " + e.message;
+      } finally {
+        setOrbLoading(false);
       }
     }
 
@@ -319,12 +596,19 @@
       }
       const rec = new SR();
       rec.lang = "en-IN";
-      rec.onstart = () => { replyBox.innerText = "Listening..."; };
+      rec.onstart = () => {
+        setOrbLoading(true);
+        replyBox.innerText = "Listening...";
+      };
       rec.onresult = (ev) => {
         const spoken = ev.results[0][0].transcript;
         sendText(spoken);
       };
-      rec.onerror = (ev) => { replyBox.innerText = "Mic error: " + ev.error; };
+      rec.onerror = (ev) => {
+        setOrbLoading(false);
+        replyBox.innerText = "Mic error: " + ev.error;
+      };
+      rec.onend = () => setOrbLoading(false);
       rec.start();
     }
 
@@ -332,11 +616,18 @@
       if (!("speechSynthesis" in window) || !txt) return;
       try {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(txt.replace(/[*#`]/g, "").slice(0, 280));
-        const hasTe = /[\u0C00-\u0C7F]/.test(u.text);
+        const clean = txt.replace(/[*#`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
+        if (!clean) return;
+        const u = new SpeechSynthesisUtterance(clean);
+        const hasTe = /[\u0C00-\u0C7F]/.test(clean);
         u.lang = hasTe ? "te-IN" : "en-US";
+        setOrbLoading(true);
+        u.onend = () => setOrbLoading(false);
+        u.onerror = () => setOrbLoading(false);
         window.speechSynthesis.speak(u);
-      } catch {}
+      } catch {
+        setOrbLoading(false);
+      }
     }
 
     function speakReply() {
