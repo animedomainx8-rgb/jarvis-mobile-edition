@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>J.A.R.V.I.S — AI Core</title>
+  <title>J.A.R.V.I.S — Command Deck</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -20,41 +20,20 @@
       <div id="jarvis-orb"></div>
     </section>
 
-    <!-- Orb State Controls -->
-    <section class="state-grid">
-      <button type="button" onclick="setJarvisVisualState('IDLE')">IDLE</button>
-      <button type="button" onclick="setJarvisVisualState('LISTENING')">LISTENING</button>
-      <button type="button" onclick="setJarvisVisualState('THINKING')">THINKING</button>
-      <button type="button" onclick="setJarvisVisualState('SPEAKING')">SPEAKING</button>
+    <!-- New Mode Buttons -->
+    <section class="mode-grid">
+      <button type="button" onclick="activateMode('FOCUS')">🎯 FOCUS</button>
+      <button type="button" onclick="activateMode('CREATOR')">🎬 CREATOR</button>
+      <button type="button" onclick="activateMode('GAMING')">🎮 GAMING</button>
+      <button type="button" onclick="activateMode('NIGHT')">🌙 NIGHT</button>
     </section>
 
-    <!-- Media, Quick Status & API Key Toggle -->
-    <section class="utility-grid">
-      <button type="button" onclick="openMediaPicker('image/*')">🖼️ PHOTOS</button>
-      <button type="button" onclick="openMediaPicker('video/*')">🎬 VIDEOS</button>
-      <button type="button" onclick="runQuickStatus()">⚡ STATUS</button>
-      <button type="button" id="apikey-toggle-btn" onclick="toggleApiKeyBox()">🔑 API KEY</button>
-    </section>
-
-    <input type="file" id="media-picker" hidden onchange="handleMediaSelected(event)" />
-
-    <!-- API Key Search / Input Box (Saved only in your phone browser) -->
-    <section id="apikey-panel" class="apikey-panel hidden">
-      <div class="apikey-header">
-        <span>🔑 API KEY VAULT (LOCAL BROWSER ONLY)</span>
-        <button type="button" class="mini-btn" onclick="toggleApiKeyBox()">✕</button>
-      </div>
-      <div class="apikey-search-row">
-        <input
-          type="password"
-          id="api-key-input"
-          class="apikey-input"
-          placeholder="ఇక్కడ మీ API Key పేస్ట్ చేయండి..."
-        />
-        <button type="button" class="save-key-btn" onclick="saveApiKey()">SAVE</button>
-        <button type="button" class="del-key-btn" onclick="removeApiKey()">DEL</button>
-      </div>
-      <div id="key-status-msg" class="key-status-msg"></div>
+    <!-- New Utility Buttons -->
+    <section class="new-tools-grid">
+      <button type="button" onclick="startQuickTimer()">⏱️ TIMER</button>
+      <button type="button" onclick="generateQuickIdea()">💡 IDEA</button>
+      <button type="button" onclick="translateLastReply()">🌐 TRANSLATE</button>
+      <button type="button" onclick="copyLastReply()">📋 COPY</button>
     </section>
 
     <!-- Prompt Input -->
