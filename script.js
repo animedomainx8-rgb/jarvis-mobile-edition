@@ -1,5 +1,5 @@
-const STORAGE_KEY_NAME = "jarvis_user_api_key";
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const OPTIONAL_API_KEY = ""; // కావాలంటే ఇక్కడ పెట్టవచ్చు లేదా ఖాళీగా ఉంచవచ్చు
 
 const orb = document.getElementById("jarvis-orb");
 const ring = document.getElementById("orb-ring");
@@ -7,37 +7,24 @@ const pulse = document.getElementById("orb-pulse");
 const statusEl = document.getElementById("status");
 const replyEl = document.getElementById("reply");
 const promptEl = document.getElementById("prompt");
-const mediaPicker = document.getElementById("media-picker");
-const apiKeyPanel = document.getElementById("apikey-panel");
-const apiKeyToggleBtn = document.getElementById("apikey-toggle-btn");
-const apiKeyInput = document.getElementById("api-key-input");
-const keyStatusMsg = document.getElementById("key-status-msg");
 
 let lastReplyText = "";
 let speakFallbackTimer = null;
+let countdownInterval = null;
 
 const STATES = {
-  IDLE: {
-    main: "#00ffff",
-    dark: "#004d66",
-    label: "SYSTEM READY • IDLE"
-  },
-  LISTENING: {
-    main: "#22c55e",
-    dark: "#14532d",
-    label: "LISTENING FOR VOICE..."
-  },
-  THINKING: {
-    main: "#f59e0b",
-    dark: "#78350f",
-    label: "THINKING • PROCESSING..."
-  },
-  SPEAKING: {
-    main: "#a855f7",
-    dark: "#3b0764",
-    label: "✓ ACTIVE • RESPONDING"
-  }
+  IDLE: { main: "#00ffff", dark: "#004d66", label: "SYSTEM READY • IDLE" },
+  LISTENING: { main: "#22c55e", dark: "#14532d", label: "LISTENING FOR VOICE..." },
+  THINKING: { main: "#f59e0b", dark: "#78350f", label: "THINKING • PROCESSING..." },
+  SPEAKING: { main: "#a855f7", dark: "#3b0764", label: "✓ ACTIVE • RESPONDING" }
 };
+
+const QUICK_IDEAS = [
+  "Short anime suspense hook: 3 lines in Telugu with a dramatic twist.",
+  "Give me a 1-hour daily skill practice plan with clear steps.",
+  "Create a clean 3D web scene concept using HTML and Three.js.",
+  "Give 3 sharp tips to improve accuracy and speed in practice."
+];
 
 function setJarvisVisualState(state) {
   const key = String(state || "IDLE").toUpperCase();
@@ -59,105 +46,76 @@ function setJarvisVisualState(state) {
   }
 }
 
-// 🔑 API KEY VAULT CONTROLS
-function getSavedApiKey() {
-  return (localStorage.getItem(STORAGE_KEY_NAME) || "").trim();
-}
-
-function updateKeyBadge() {
-  const saved = getSavedApiKey();
-  if (keyStatusMsg) {
-    keyStatusMsg.innerText = saved
-      ? `✓ API Key సేవ్ అయి ఉంది (${saved.slice(0, 6)}••••)`
-      : "⚠️ ఇంకా API Key సేవ్ చేయలేదు.";
-  }
-}
-
-function toggleApiKeyBox() {
-  if (!apiKeyPanel) return;
-  const isHidden = apiKeyPanel.classList.toggle("hidden");
-  if (apiKeyToggleBtn) apiKeyToggleBtn.classList.toggle("active", !isHidden);
-  if (!isHidden) {
-    const saved = getSavedApiKey();
-    if (apiKeyInput) apiKeyInput.value = saved;
-    updateKeyBadge();
-    if (apiKeyInput) apiKeyInput.focus();
-  }
-}
-
-function saveApiKey() {
-  const val = (apiKeyInput?.value || "").trim();
-  if (!val) {
-    if (keyStatusMsg) keyStatusMsg.innerText = "⚠️ ముందు బాక్స్‌లో మీ API Key పేస్ట్ చేయండి!";
+// కొత్త మోడ్ బటన్లు
+function activateMode(modeName) {
+  if (modeName === "NIGHT") {
+    document.body.classList.toggle("night-mode");
+    const isNight = document.body.classList.contains("night-mode");
+    replyEl.innerText = isNight ? "🌙 Night Mode ON" : "☀️ Night Mode OFF";
     return;
   }
-  localStorage.setItem(STORAGE_KEY_NAME, val);
-  updateKeyBadge();
-  replyEl.innerText = "✓ API Key మీ ఫోన్ బ్రౌజర్‌లో సేవ్ అయింది! ఇప్పుడు SEND REQUEST లేదా VOICE నొక్కండి.";
-}
 
-function removeApiKey() {
-  localStorage.removeItem(STORAGE_KEY_NAME);
-  if (apiKeyInput) apiKeyInput.value = "";
-  updateKeyBadge();
-  replyEl.innerText = "API Key తొలగించబడింది.";
-}
-
-function clearOutput() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
+  if (modeName === "FOCUS") {
+    promptEl.value = "Give me a crisp focus plan for the next 60 minutes with zero distractions.";
+    replyEl.innerText = "🎯 FOCUS MODE READY — SEND REQUEST నొక్కండి లేదా ప్లాన్ చూడండి.";
+  } else if (modeName === "CREATOR") {
+    promptEl.value = "Give 3 viral short-form video hooks and a fast editing flow for mobile.";
+    replyEl.innerText = "🎬 CREATOR MODE READY — షార్ట్స్ & స్క్రిప్ట్ ప్రాంప్ట్ సెట్ అయింది.";
+  } else if (modeName === "GAMING") {
+    promptEl.value = "Give 3 practical drills to sharpen reaction speed, movement, and aim.";
+    replyEl.innerText = "🎮 GAMING MODE READY — ప్రాక్టీస్ డ్రిల్స్ ప్రాంప్ట్ సెట్ అయింది.";
   }
-  clearTimeout(speakFallbackTimer);
-  lastReplyText = "";
-  replyEl.innerText = "Cleared. Ready for new command.";
-  setJarvisVisualState("IDLE");
 }
 
-// PHOTOS / VIDEOS
-function openMediaPicker(acceptType) {
-  if (!mediaPicker) return;
-  mediaPicker.removeAttribute("capture");
-  mediaPicker.accept = acceptType;
-  mediaPicker.click();
-}
-
-function handleMediaSelected(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-
-  const isVideo = file.type.startsWith("video/");
-  const mediaLabel = isVideo ? "VIDEO" : "PHOTO";
-  const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-
-  promptEl.value = `Analyze this ${mediaLabel.toLowerCase()} file info: name="${file.name}", type="${file.type || "unknown"}", size=${sizeMB} MB. Give me a quick practical tip.`;
-  replyEl.innerText = `✓ ${mediaLabel} Selected: ${file.name} (${sizeMB} MB)\nPrompt ready. Tap "⚡ SEND REQUEST" to ask J.A.R.V.I.S.`;
-  setJarvisVisualState("IDLE");
-  event.target.value = "";
-}
-
-// QUICK STATUS
-function runQuickStatus() {
+// ⏱️ కొత్త TIMER బటన్ (60 సెకన్ల కౌంట్‌డౌన్)
+function startQuickTimer() {
+  clearInterval(countdownInterval);
+  let secondsLeft = 60;
   setJarvisVisualState("THINKING");
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-  const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const netStatus = navigator.onLine ? "ONLINE" : "OFFLINE";
-  const keyReady = getSavedApiKey() ? "SAVED ✓" : "MISSING ⚠️";
+  replyEl.innerText = `⏱️ TIMER STARTED: ${secondsLeft}s remaining...`;
 
-  const report =
-    `⚡ J.A.R.V.I.S QUICK STATUS\n` +
-    `• Date: ${dateStr}\n` +
-    `• Time: ${timeStr}\n` +
-    `• Network: ${netStatus}\n` +
-    `• Model: ${GEMINI_MODEL}\n` +
-    `• API Key: ${keyReady}`;
-
-  lastReplyText = report;
-  replyEl.innerText = report;
-  speakText(`System online. Current time is ${timeStr}.`);
+  countdownInterval = setInterval(() => {
+    secondsLeft -= 1;
+    if (secondsLeft > 0) {
+      replyEl.innerText = `⏱️ TIMER RUNNING: ${secondsLeft}s remaining...`;
+    } else {
+      clearInterval(countdownInterval);
+      replyEl.innerText = "⏰ 60 seconds completed, Boss!";
+      setJarvisVisualState("SPEAKING");
+      speakText("Time is up, Boss.");
+    }
+  }, 1000);
 }
 
-// "Hello Jarvis" అని చెబితే లేదా టైప్ చేస్తే "Hello Boss" అని చెప్పే ప్రత్యేక రిప్లై
+// 💡 కొత్త IDEA బటన్
+function generateQuickIdea() {
+  const randomIdea = QUICK_IDEAS[Math.floor(Math.random() * QUICK_IDEAS.length)];
+  promptEl.value = randomIdea;
+  lastReplyText = randomIdea;
+  replyEl.innerText = `💡 NEW IDEA LOADED:\n${randomIdea}`;
+  setJarvisVisualState("SPEAKING");
+  speakText("New idea loaded in prompt box, Boss.");
+}
+
+// 📋 కొత్త COPY బటన్
+function copyLastReply() {
+  const txt = lastReplyText || replyEl?.innerText || "";
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      replyEl.innerText = `${txt}\n\n[✓ Copied to clipboard]`;
+    }).catch(() => {});
+  }
+}
+
+// 🌐 కొత్త TRANSLATE బటన్
+async function translateLastReply() {
+  const sourceText = (lastReplyText || replyEl?.innerText || "").trim();
+  if (!sourceText || sourceText === "Waiting for response...") return;
+  promptEl.value = `Translate this clearly into simple natural Telugu (or English if already Telugu):\n${sourceText}`;
+  await ask();
+}
+
 function checkWakeGreeting(rawText) {
   const normalized = (rawText || "")
     .toLowerCase()
@@ -184,7 +142,6 @@ async function ask(overrideText) {
     return;
   }
 
-  // ముందుగా "Hello Jarvis" గ్రీటింగ్ చెక్ చేస్తుంది
   const greetingReply = checkWakeGreeting(text);
   if (greetingReply) {
     lastReplyText = greetingReply;
@@ -193,12 +150,11 @@ async function ask(overrideText) {
     return;
   }
 
-  const apiKey = getSavedApiKey();
-  if (!apiKey) {
-    replyEl.innerText = "⚠️ ముందు పైన ఉన్న '🔑 API KEY' బటన్ నొక్కి, బాక్స్‌లో మీ API Key పేస్ట్ చేసి SAVE నొక్కండి.";
-    if (apiKeyPanel && apiKeyPanel.classList.contains("hidden")) {
-      toggleApiKeyBox();
-    }
+  if (!OPTIONAL_API_KEY) {
+    lastReplyText = `Command received: "${text}". Add an API key in script.js if you want live AI replies.`;
+    replyEl.innerText = lastReplyText;
+    setJarvisVisualState("SPEAKING");
+    speakText("Command received, Boss.");
     return;
   }
 
@@ -207,20 +163,15 @@ async function ask(overrideText) {
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(OPTIONAL_API_KEY)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text }] }]
-        })
+        body: JSON.stringify({ contents: [{ parts: [{ text }] }] })
       }
     );
-
     const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error?.message || `HTTP ${res.status}`);
-    }
+    if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
 
     const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "No text returned.";
     lastReplyText = answer;
@@ -228,11 +179,6 @@ async function ask(overrideText) {
     speakText(answer);
   } catch (err) {
     replyEl.innerText = `ERROR: ${err.message}`;
-    if (statusEl) {
-      statusEl.innerText = "ERROR • CHECK MODEL / KEY";
-      statusEl.style.color = "#f87171";
-      statusEl.style.borderColor = "#f87171";
-    }
     setTimeout(() => setJarvisVisualState("IDLE"), 2500);
   }
 }
@@ -257,15 +203,7 @@ function startVoice() {
   recognition.onresult = (event) => {
     const spoken = event.results[0][0].transcript;
     promptEl.value = spoken;
-
-    const greetingReply = checkWakeGreeting(spoken);
-    if (greetingReply) {
-      lastReplyText = greetingReply;
-      replyEl.innerText = greetingReply;
-      speakText(greetingReply);
-    } else {
-      ask(spoken);
-    }
+    ask(spoken);
   };
 
   recognition.onerror = (event) => {
@@ -295,7 +233,6 @@ function speakLastReply() {
 
 function speakText(text) {
   clearTimeout(speakFallbackTimer);
-
   if (!("speechSynthesis" in window) || !text) {
     setJarvisVisualState("SPEAKING");
     speakFallbackTimer = setTimeout(() => setJarvisVisualState("IDLE"), 2200);
@@ -305,8 +242,7 @@ function speakText(text) {
   try {
     window.speechSynthesis.cancel();
     window.speechSynthesis.resume();
-
-    const cleanText = text.replace(/[*#`•⚡]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
+    const cleanText = text.replace(/[*#`•⚡⏱️💡📋🌐]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
     if (!cleanText) {
       setJarvisVisualState("IDLE");
       return;
@@ -315,10 +251,10 @@ function speakText(text) {
     const utterance = new SpeechSynthesisUtterance(cleanText);
     const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
     const hasTelugu = /[\u0C00-\u0C7F]/.test(cleanText);
-
     const matchedVoice = voices.find((v) =>
       hasTelugu ? v.lang.toLowerCase().startsWith("te") : v.lang.toLowerCase().startsWith("en")
     );
+
     if (matchedVoice) {
       utterance.voice = matchedVoice;
       utterance.lang = matchedVoice.lang;
@@ -326,12 +262,8 @@ function speakText(text) {
       utterance.lang = hasTelugu ? "te-IN" : "en-US";
     }
 
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-
     setJarvisVisualState("SPEAKING");
     speakFallbackTimer = setTimeout(() => setJarvisVisualState("IDLE"), 6000);
-
     utterance.onend = () => {
       clearTimeout(speakFallbackTimer);
       setJarvisVisualState("IDLE");
@@ -340,17 +272,24 @@ function speakText(text) {
       clearTimeout(speakFallbackTimer);
       setJarvisVisualState("IDLE");
     };
-
     window.speechSynthesis.speak(utterance);
   } catch {
     setJarvisVisualState("IDLE");
   }
 }
 
+function clearOutput() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  clearTimeout(speakFallbackTimer);
+  clearInterval(countdownInterval);
+  lastReplyText = "";
+  replyEl.innerText = "Cleared. Ready for new command.";
+  setJarvisVisualState("IDLE");
+}
+
 if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
-  window.speechSynthesis.onvoiceschanged = () => {
-    window.speechSynthesis.getVoices();
-  };
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 }
 
 setJarvisVisualState("IDLE");
+  
