@@ -1,68 +1,45 @@
 const MODEL_NAME = "gemini-3.5-flash-lite";
 const STORAGE_KEYS = {
-  apiKey: "jarvis_gemini_api_key",
-  notes: "jarvis_code_pad_notes",
-  dailyLock: "jarvis_daily_lock_date"
+  apiKey: "jarvis_gemini_api_key"
 };
 
 const el = {
   statusText: document.getElementById("statusText"),
+  videoModeBtn: document.getElementById("videoModeBtn"),
+  videoModePanel: document.getElementById("videoModePanel"),
+  closeVideoBtn: document.getElementById("closeVideoBtn"),
+  videoCanvas: document.getElementById("videoCanvas"),
+  replayVideoBtn: document.getElementById("replayVideoBtn"),
+  videoCaptionStatus: document.getElementById("videoCaptionStatus"),
   autopilotBtn: document.getElementById("autopilotBtn"),
   autopilotPanel: document.getElementById("autopilotPanel"),
   closeAutopilotBtn: document.getElementById("closeAutopilotBtn"),
-  autopilotTip: document.getElementById("autopilotTip"),
   wakeBtn: document.getElementById("wakeBtn"),
-  morningBriefBtn: document.getElementById("morningBriefBtn"),
-  ocrCardBtn: document.getElementById("ocrCardBtn"),
-  scanTextBtn: document.getElementById("scanTextBtn"),
-  ocrFileInput: document.getElementById("ocrFileInput"),
-  ytHelpBtn: document.getElementById("ytHelpBtn"),
-  codePadBtn: document.getElementById("codePadBtn"),
-  codePadPanel: document.getElementById("codePadPanel"),
-  closeCodeBtn: document.getElementById("closeCodeBtn"),
-  codePadArea: document.getElementById("codePadArea"),
-  saveCodeBtn: document.getElementById("saveCodeBtn"),
-  dailyLockBtn: document.getElementById("dailyLockBtn"),
   promptInput: document.getElementById("promptInput"),
   micBtn: document.getElementById("micBtn"),
   askBtn: document.getElementById("askBtn"),
   outputText: document.getElementById("outputText"),
-  replyEngineTag: document.getElementById("replyEngineTag"),
   speakBtn: document.getElementById("speakBtn"),
   apiKeyBtn: document.getElementById("apiKeyBtn"),
   gameCanvas: document.getElementById("gameCanvas"),
   gameScore: document.getElementById("gameScore"),
   killCount: document.getElementById("killCount"),
-  autoKillBtn: document.getElementById("autoKillBtn"),
   startGameBtn: document.getElementById("startGameBtn"),
   leftBtn: document.getElementById("leftBtn"),
-  rightBtn: document.getElementById("rightBtn")
+  rightBtn: document.getElementById("rightBtn"),
+  customGameTitle: document.getElementById("customGameTitle"),
+  customScore: document.getElementById("customScore"),
+  customGameCanvas: document.getElementById("customGameCanvas"),
+  cgLeftBtn: document.getElementById("cgLeftBtn"),
+  cgRightBtn: document.getElementById("cgRightBtn"),
+  newGameBtn: document.getElementById("newGameBtn")
 };
 
-let selectedBrain = "gemini";
-let wakeLock = null;
 let wakeEnabled = false;
 let autopilotEnabled = false;
-let autoKillEnabled = true;
+let videoModeEnabled = false;
 let recognition = null;
 
-// --- AI Brain Switcher (Gemini / ChatGPT / Claude) ---
-document.querySelectorAll(".brain-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".brain-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    selectedBrain = btn.dataset.brain;
-    const labelMap = {
-      gemini: "రెస్పాన్స్ (తెలుగు • Gemini)",
-      chatgpt: "రెస్పాన్స్ (తెలుగు • ChatGPT)",
-      claude: "రెస్పాన్స్ (తెలుగు • Claude)"
-    };
-    el.replyEngineTag.textContent = labelMap[selectedBrain];
-    setReply(`ఇప్పుడు ${selectedBrain.toUpperCase()} మోడ్ ఎంచుకున్నాను బాస్. పూర్తిగా తెలుగులో సహాయం చేస్తాను.`, true);
-  });
-});
-
-// --- Always Speak & Reply in Telugu ---
 function speakTelugu(text) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
@@ -78,99 +55,250 @@ function setReply(text, shouldSpeak = true) {
   if (shouldSpeak) speakTelugu(text);
 }
 
-// --- Screen Wake Lock ---
-async function requestWakeLock() {
-  try {
-    if ("wakeLock" in navigator) {
-      wakeLock = await navigator.wakeLock.request("screen");
-    }
-  } catch (e) {}
+// --- Wake Mode inside JARVIS ---
+function stopSpeechListener() {
+  if (recognition) {
+    try { recognition.stop(); } catch (e) {}
+    recognition = null;
+  }
 }
 
-async function releaseWakeLock() {
-  try {
-    if (wakeLock) {
-      await wakeLock.release();
-      wakeLock = null;
+function startSpeechListener() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || document.visibilityState !== "visible") return;
+  stopSpeechListener();
+  recognition = new SR();
+  recognition.lang = "te-IN";
+  recognition.interimResults = false;
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript.trim();
+    el.promptInput.value = transcript;
+    handlePrompt(transcript);
+  };
+
+  recognition.onend = () => {
+    if (wakeEnabled && document.visibilityState === "visible") {
+      setTimeout(() => {
+        try { recognition.start(); } catch (e) {}
+      }, 400);
     }
-  } catch (e) {}
+  };
+
+  try { recognition.start(); } catch (e) {}
 }
 
-el.wakeBtn.addEventListener("click", async () => {
+el.wakeBtn.addEventListener("click", () => {
   wakeEnabled = !wakeEnabled;
   el.wakeBtn.textContent = wakeEnabled ? "WAKE: ON" : "WAKE: OFF";
   el.wakeBtn.classList.toggle("active", wakeEnabled);
   if (wakeEnabled) {
-    await requestWakeLock();
     startSpeechListener();
-    setReply("వేక్ మోడ్ ఆన్ అయింది బాస్. స్క్రీన్ ఆన్ లో ఉన్నంతసేపు నేను మీతోనే ఉండి వింటాను.", true);
+    setReply("వేక్ మోడ్ ఆన్ అయింది బాస్.", true);
   } else {
-    await releaseWakeLock();
+    stopSpeechListener();
     setReply("వేక్ మోడ్ ఆఫ్ అయింది.", true);
   }
 });
 
-document.addEventListener("visibilitychange", async () => {
-  if (document.visibilityState === "visible" && wakeEnabled && !wakeLock) {
-    await requestWakeLock();
-  }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") stopSpeechListener();
+  else if (wakeEnabled) startSpeechListener();
 });
 
-// --- Autopilot Mode + Auto-Kill Enemy Mini Game ---
-const editingTips = [
-  "ఆటో పైలట్: వీడియో మొదటి 2 సెకన్లలోనే షాకింగ్ లేదా ఆసక్తికరమైన లైన్ పెట్టండి.",
-  "ఆటో పైలట్: ప్రతి 3-4 సెకన్లకు కెమెరా యాంగిల్ లేదా కట్ మార్చండి, బోర్ కొట్టకుండా ఉంటుంది.",
-  "ఆటో పైలట్: ఫ్రీ ఫైర్ / 3D హై-గ్రాఫిక్స్ క్లిప్స్‌కి తెలుగు సబ్‌టైటిల్స్ + సౌండ్ కట్స్ వాడండి."
-];
+// --- In-App Live Video Mode (Animated Scenes + Telugu Voice) ---
+const vctx = el.videoCanvas.getContext("2d");
+let videoAnimId = null;
+let videoStartTime = 0;
+let activeVideoTopic = "జార్విస్ లైవ్ వీడియో";
+let activeVideoDurationMs = 15000;
 
+function parseDurationMs(text) {
+  const minMatch = text.match(/(\d+)\s*(నిమిష|నిమిషాలు|min|minute|minutes)/i);
+  if (minMatch) return Math.max(8, parseInt(minMatch[1], 10) * 60) * 1000;
+
+  const secMatch = text.match(/(\d+)\s*(సెకన్|సెకన్లు|sec|second|seconds)/i);
+  if (secMatch) return Math.max(5, parseInt(secMatch[1], 10)) * 1000;
+
+  return 15000;
+}
+
+function renderVideoFrame(now) {
+  if (!videoModeEnabled) return;
+  const elapsed = now - videoStartTime;
+  const progress = Math.min(1, elapsed / activeVideoDurationMs);
+  const w = el.videoCanvas.width;
+  const h = el.videoCanvas.height;
+
+  // Dynamic animated background
+  const hue = Math.floor((elapsed * 0.04) % 360);
+  vctx.fillStyle = "#060913";
+  vctx.fillRect(0, 0, w, h);
+
+  // Moving neon rings / bars
+  vctx.strokeStyle = `hsl(${hue}, 90%, 55%)`;
+  vctx.lineWidth = 3;
+  const radius = 20 + ((elapsed * 0.05) % 65);
+  vctx.beginPath();
+  vctx.arc(w / 2, h / 2 - 8, radius, 0, Math.PI * 2);
+  vctx.stroke();
+
+  // Title & Caption
+  vctx.fillStyle = "#eef4ff";
+  vctx.font = "bold 14px sans-serif";
+  vctx.textAlign = "center";
+  vctx.fillText(activeVideoTopic.slice(0, 36), w / 2, 30);
+
+  const secNow = Math.floor(elapsed / 1000);
+  const secTotal = Math.max(1, Math.floor(activeVideoDurationMs / 1000));
+  vctx.fillStyle = "#00f0ff";
+  vctx.font = "12px sans-serif";
+  vctx.fillText(`సీన్ ప్లే అవుతోంది • ${secNow}s / ${secTotal}s`, w / 2, h - 24);
+
+  // Progress bar
+  vctx.fillStyle = "#1e293b";
+  vctx.fillRect(16, h - 12, w - 32, 6);
+  vctx.fillStyle = "#00f0ff";
+  vctx.fillRect(16, h - 12, (w - 32) * progress, 6);
+
+  if (elapsed < activeVideoDurationMs) {
+    videoAnimId = requestAnimationFrame(renderVideoFrame);
+  } else {
+    el.videoCaptionStatus.textContent = "వీడియో పూర్తయింది";
+  }
+}
+
+function startVideoMode(topicText) {
+  activeVideoTopic = topicText || "జార్విస్ వీడియో మోడ్";
+  activeVideoDurationMs = parseDurationMs(topicText || "");
+  videoModeEnabled = true;
+  el.videoModeBtn.textContent = "వీడియో మోడ్: ఆన్";
+  el.videoModeBtn.classList.add("active");
+  el.videoModePanel.classList.remove("hidden");
+  el.videoCaptionStatus.textContent = "ప్లే అవుతోంది...";
+  videoStartTime = performance.now();
+  if (videoAnimId) cancelAnimationFrame(videoAnimId);
+  videoAnimId = requestAnimationFrame(renderVideoFrame);
+  setReply(`వీడియో మోడ్ స్టార్ట్ చేశాను బాస్: ${activeVideoTopic}`, true);
+}
+
+function stopVideoMode() {
+  videoModeEnabled = false;
+  el.videoModeBtn.textContent = "వీడియో మోడ్: ఆఫ్";
+  el.videoModeBtn.classList.remove("active");
+  el.videoModePanel.classList.add("hidden");
+  if (videoAnimId) {
+    cancelAnimationFrame(videoAnimId);
+    videoAnimId = null;
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+el.videoModeBtn.addEventListener("click", () => {
+  if (!videoModeEnabled) startVideoMode("జార్విస్ లైవ్ వీడియో");
+  else stopVideoMode();
+});
+el.closeVideoBtn.addEventListener("click", stopVideoMode);
+el.replayVideoBtn.addEventListener("click", () => startVideoMode(activeVideoTopic));
+
+// --- Custom Created Game inside JARVIS ---
+const cctx = el.customGameCanvas.getContext("2d");
+let cgScore = 0;
+let cgPlayerX = 135;
+let cgColor = "#00f0ff";
+let cgItem = { x: 150, y: 15, r: 9, speed: 3 };
+
+function drawCustomGame() {
+  cctx.clearRect(0, 0, el.customGameCanvas.width, el.customGameCanvas.height);
+  cctx.fillStyle = cgColor;
+  cctx.fillRect(cgPlayerX, el.customGameCanvas.height - 16, 48, 10);
+
+  cctx.beginPath();
+  cctx.arc(cgItem.x, cgItem.y, cgItem.r, 0, Math.PI * 2);
+  cctx.fillStyle = "#fbbf24";
+  cctx.fill();
+}
+
+function createCustomGame(gameName) {
+  el.customGameTitle.textContent = `గేమ్: ${gameName.slice(0, 28)}`;
+  cgScore = 0;
+  el.customScore.textContent = "0";
+  const palette = ["#00f0ff", "#22c55e", "#f43f5e", "#a855f7"];
+  cgColor = palette[Math.floor(Math.random() * palette.length)];
+  cgItem = {
+    x: 24 + Math.random() * (el.customGameCanvas.width - 48),
+    y: 15,
+    r: 9,
+    speed: 2.8 + Math.random() * 1.5
+  };
+  drawCustomGame();
+}
+
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  cgItem.y += cgItem.speed;
+  const hitY = el.customGameCanvas.height - 22;
+  if (cgItem.y >= hitY && cgItem.x >= cgPlayerX && cgItem.x <= cgPlayerX + 48) {
+    cgScore += 10;
+    el.customScore.textContent = String(cgScore);
+    cgItem.y = 14;
+    cgItem.x = 24 + Math.random() * (el.customGameCanvas.width - 48);
+  } else if (cgItem.y > el.customGameCanvas.height) {
+    cgItem.y = 14;
+    cgItem.x = 24 + Math.random() * (el.customGameCanvas.width - 48);
+  }
+  drawCustomGame();
+}, 32);
+
+el.cgLeftBtn.addEventListener("click", () => {
+  cgPlayerX = Math.max(0, cgPlayerX - 26);
+  drawCustomGame();
+});
+el.cgRightBtn.addEventListener("click", () => {
+  cgPlayerX = Math.min(el.customGameCanvas.width - 48, cgPlayerX + 26);
+  drawCustomGame();
+});
+el.newGameBtn.addEventListener("click", () => {
+  createCustomGame("జార్విస్ కస్టమ్ గేమ్");
+  setReply("కొత్త గేమ్ క్రియేట్ చేశాను బాస్. ఎడమ/కుడి బటన్స్‌తో ఆడండి.", true);
+});
+drawCustomGame();
+
+// --- Autopilot Auto-Kill Mini Game ---
 const ctx = el.gameCanvas.getContext("2d");
 let gameLoop = null;
 let score = 0;
 let kills = 0;
 let playerX = 135;
-let enemy = { x: 150, y: 20, r: 10, speed: 2.2 };
+let enemy = { x: 150, y: 18, r: 9, speed: 2.3 };
 let bullet = null;
 
-function drawGame() {
+function drawMiniGame() {
   ctx.clearRect(0, 0, el.gameCanvas.width, el.gameCanvas.height);
-
-  // Player / Shooter
   ctx.fillStyle = "#00f0ff";
-  ctx.fillRect(playerX, el.gameCanvas.height - 18, 52, 10);
+  ctx.fillRect(playerX, el.gameCanvas.height - 16, 50, 9);
 
-  // Enemy target
   ctx.beginPath();
   ctx.arc(enemy.x, enemy.y, enemy.r, 0, Math.PI * 2);
   ctx.fillStyle = "#ef4444";
   ctx.fill();
 
-  // Bullet
   if (bullet) {
     ctx.fillStyle = "#facc15";
-    ctx.fillRect(bullet.x - 2, bullet.y - 8, 4, 10);
+    ctx.fillRect(bullet.x - 2, bullet.y - 8, 4, 9);
   }
 }
 
-function stepGame() {
-  // Move enemy down
+function stepMiniGame() {
   enemy.y += enemy.speed;
+  const centerTarget = enemy.x - 25;
+  if (playerX < centerTarget) playerX = Math.min(el.gameCanvas.width - 50, playerX + 4);
+  if (playerX > centerTarget) playerX = Math.max(0, playerX - 4);
+  if (!bullet) bullet = { x: playerX + 25, y: el.gameCanvas.height - 18 };
 
-  // Auto-align & auto-shoot when Auto-Kill is ON
-  if (autoKillEnabled) {
-    const targetCenter = enemy.x - 26;
-    if (playerX < targetCenter) playerX = Math.min(el.gameCanvas.width - 52, playerX + 4);
-    if (playerX > targetCenter) playerX = Math.max(0, playerX - 4);
-    if (!bullet) {
-      bullet = { x: playerX + 26, y: el.gameCanvas.height - 20 };
-    }
-  }
-
-  // Move bullet up
   if (bullet) {
     bullet.y -= 8;
-    const dx = bullet.x - enemy.x;
-    const dy = bullet.y - enemy.y;
-    if (Math.hypot(dx, dy) <= enemy.r + 7) {
+    if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) <= enemy.r + 7) {
       kills += 1;
       score += 10;
       el.killCount.textContent = String(kills);
@@ -178,33 +306,29 @@ function stepGame() {
       bullet = null;
       enemy.y = 18;
       enemy.x = 24 + Math.random() * (el.gameCanvas.width - 48);
-      enemy.speed = Math.min(5.2, 2.2 + kills * 0.08);
+      enemy.speed = Math.min(5, 2.3 + kills * 0.08);
     } else if (bullet.y < 0) {
       bullet = null;
     }
   }
 
-  // Enemy reached bottom -> reset & small score
-  if (enemy.y > el.gameCanvas.height - 14) {
-    score += 1;
-    el.gameScore.textContent = String(score);
+  if (enemy.y > el.gameCanvas.height - 12) {
     enemy.y = 18;
     enemy.x = 24 + Math.random() * (el.gameCanvas.width - 48);
   }
-
-  drawGame();
+  drawMiniGame();
 }
 
 function startMiniGame() {
-  stopMiniGame();
+  if (gameLoop) clearInterval(gameLoop);
   score = 0;
   kills = 0;
   bullet = null;
   el.gameScore.textContent = "0";
   el.killCount.textContent = "0";
-  enemy = { x: 150, y: 20, r: 10, speed: 2.2 };
-  gameLoop = setInterval(stepGame, 30);
-  drawGame();
+  enemy = { x: 150, y: 18, r: 9, speed: 2.3 };
+  gameLoop = setInterval(stepMiniGame, 30);
+  drawMiniGame();
 }
 
 function stopMiniGame() {
@@ -214,41 +338,15 @@ function stopMiniGame() {
   }
 }
 
-el.autoKillBtn.addEventListener("click", () => {
-  autoKillEnabled = !autoKillEnabled;
-  el.autoKillBtn.textContent = autoKillEnabled ? "ఆటో కిల్: ఆన్" : "ఆటో కిల్: ఆఫ్";
-  el.autoKillBtn.classList.toggle("active", autoKillEnabled);
-});
-
-el.startGameBtn.addEventListener("click", startMiniGame);
-el.leftBtn.addEventListener("click", () => {
-  playerX = Math.max(0, playerX - 24);
-  drawGame();
-});
-el.rightBtn.addEventListener("click", () => {
-  playerX = Math.min(el.gameCanvas.width - 52, playerX + 24);
-  drawGame();
-});
-
-function openAutopilotWithGame() {
-  autopilotEnabled = true;
-  el.autopilotBtn.textContent = "ఆటో పైలట్: ఆన్";
-  el.autopilotBtn.classList.add("active");
-  el.autopilotPanel.classList.remove("hidden");
-  const tip = editingTips[Math.floor(Math.random() * editingTips.length)];
-  el.autopilotTip.textContent = tip;
-  startMiniGame();
-}
-
 el.autopilotBtn.addEventListener("click", () => {
-  if (!autopilotEnabled) {
-    openAutopilotWithGame();
-    setReply("ఆటో పైలట్ ఆన్ చేశాను బాస్. ఎనిమీస్‌ని ఆటోగా కిల్ చేస్తూ ఎడిటింగ్ సపోర్ట్ ఇస్తున్నాను.", true);
+  autopilotEnabled = !autopilotEnabled;
+  el.autopilotBtn.textContent = autopilotEnabled ? "ఆటో పైలట్: ఆన్" : "ఆటో పైలట్: ఆఫ్";
+  el.autopilotBtn.classList.toggle("active", autopilotEnabled);
+  el.autopilotPanel.classList.toggle("hidden", !autopilotEnabled);
+  if (autopilotEnabled) {
+    startMiniGame();
+    setReply("ఆటో పైలట్ ఆన్ చేశాను బాస్.", true);
   } else {
-    autopilotEnabled = false;
-    el.autopilotBtn.textContent = "ఆటో పైలట్: ఆఫ్";
-    el.autopilotBtn.classList.remove("active");
-    el.autopilotPanel.classList.add("hidden");
     stopMiniGame();
     setReply("ఆటో పైలట్ ఆఫ్ చేశాను.", true);
   }
@@ -262,86 +360,43 @@ el.closeAutopilotBtn.addEventListener("click", () => {
   stopMiniGame();
 });
 
-// --- Video Blueprint + Multi-Brain (Gemini / ChatGPT / Claude) ---
-function buildVideoBlueprint(topic) {
-  return [
-    `🎬 వీడియో ప్లాన్ (${topic}) — పూర్తిగా తెలుగులో:`,
-    `1. హుక్ (0-3 సెకన్లు): "${topic} — ఈ క్లిప్ మిస్ అవ్వకండి!"`,
-    `2. సీన్ 1 (3-12 సెకన్లు): హై-గ్రాఫిక్స్ 3D / గేమ్‌ప్లే యాక్షన్ విజువల్ చూపించండి.`,
-    `3. సీన్ 2 (12-25 సెకన్లు): ఫాస్ట్ కట్స్, సౌండ్ ఎఫెక్ట్స్, పెద్ద తెలుగు సబ్‌టైటిల్స్ పెట్టండి.`,
-    `4. ఎండింగ్: "మరిన్ని అప్‌డేట్స్ కోసం లైక్ & సబ్‌స్క్రైబ్ చేయండి!"`,
-    `• AI వీడియో ప్రాంప్ట్: High-detail cinematic 3D action scene of ${topic}, dramatic neon lighting, 4k, smooth camera.`
-  ].join("\n");
-}
+el.startGameBtn.addEventListener("click", startMiniGame);
+el.leftBtn.addEventListener("click", () => {
+  playerX = Math.max(0, playerX - 24);
+  drawMiniGame();
+});
+el.rightBtn.addEventListener("click", () => {
+  playerX = Math.min(el.gameCanvas.width - 50, playerX + 24);
+  drawMiniGame();
+});
 
-function launchExternalBrain(brainName, promptText) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(promptText).catch(() => {});
-  }
-  const targetUrl = brainName === "chatgpt" ? "https://chatgpt.com/" : "https://claude.ai/";
-  window.open(targetUrl, "_blank", "noopener");
-}
+// --- Prompt Router ---
+async function handlePrompt(rawText) {
+  const text = rawText.trim();
+  if (!text) return;
+  const lower = text.toLowerCase();
 
-async function askAssistant(userPrompt) {
-  const lower = userPrompt.toLowerCase();
-
-  // Offline / game / autopilot trigger
-  if (
-    userPrompt.includes("ఆఫ్లైన్") ||
-    userPrompt.includes("ఆఫ్‌లైన్") ||
-    userPrompt.includes("కిల్") ||
-    userPrompt.includes("ఆటో పైలట్") ||
-    lower.includes("offline") ||
-    lower.includes("kill") ||
-    lower.includes("autopilot")
-  ) {
-    openAutopilotWithGame();
-    setReply(
-      "ఆఫ్‌లైన్ ఆటో పైలట్ గేమ్ ఆన్ చేశాను బాస్! ఇందులో ఎనిమీస్‌ని ఆటోగా షూట్ చేస్తూ కిల్ చేస్తూ ఉంటుంది, మీరు కూడా కంట్రోల్ చేయొచ్చు.",
-      true
-    );
+  if (text.includes("వీడియో మోడ్") || lower.includes("video mode") || text.includes("వీడియో")) {
+    startVideoMode(text);
     return;
   }
 
-  // Video creation trigger
-  if (userPrompt.includes("వీడియో") || lower.includes("video")) {
-    setReply(buildVideoBlueprint(userPrompt), true);
+  if (text.includes("గేమ్") || text.includes("క్రియేట్") || text.includes("తయారు") || lower.includes("game")) {
+    createCustomGame(text);
+    setReply(`'${text}' తో JARVIS లోపలే కొత్త గేమ్ క్రియేట్ చేశాను బాస్! ఇక్కడే ఆడండి.`, true);
     return;
   }
 
-  // YouTube help trigger
-  if (userPrompt.includes("యూట్యూబ్") || lower.includes("youtube")) {
-    const ytMsg = [
-      "📺 YouTube హెల్ప్ (తెలుగులో):",
-      "• టైటిల్: ఆసక్తికరమైన ప్రశ్న లేదా ఫలితంతో మొదలుపెట్టండి.",
-      "• ఎడిటింగ్: మొదటి 2 సెకన్లలోనే కంటెంట్ మొదలుపెట్టి ఫాస్ట్ కట్స్ వాడండి.",
-      "• హ్యాష్‌ట్యాగ్స్: మీ టాపిక్‌కు తగ్గ తెలుగు మరియు గేమింగ్/ఎడిటింగ్ ట్యాగ్స్ వాడండి."
-    ].join("\n");
-    setReply(ytMsg, true);
-    return;
-  }
-
-  // If user selected ChatGPT or Claude, open it with prompt copied + give Telugu response
-  if (selectedBrain === "chatgpt" || selectedBrain === "claude") {
-    launchExternalBrain(selectedBrain, userPrompt);
-    setReply(
-      `${selectedBrain.toUpperCase()} కోసం మీ ప్రశ్నను కాపీ చేసి కొత్త ట్యాబ్ ఓపెన్ చేశాను బాస్. అక్కడ పేస్ట్ చేస్తే మంచి సమాధానం వస్తుంది; నేను కూడా ఇక్కడే తెలుగులో మీతోనే ఉన్నాను.`,
-      true
-    );
-    return;
-  }
-
-  // Default: Gemini API in Telugu
   const apiKey = localStorage.getItem(STORAGE_KEYS.apiKey);
   if (!apiKey) {
     setReply(
-      "బాస్, Gemini API Key ఇంకా సెట్ చేయలేదు. '🔑 API Key' నొక్కి కీ సేవ్ చేయండి లేదా పైన ChatGPT / Claude బటన్ నొక్కి వాటిని వాడండి.",
+      "బాస్, 'వీడియో మోడ్' అని చెబితే ఇక్కడే వీడియో ప్లే చేస్తాను, గేమ్ పేరు చెబితే ఇక్కడే క్రియేట్ చేస్తాను. ఇతర AI ప్రశ్నలకు '🔑 API Key' సెట్ చేయండి.",
       true
     );
     return;
   }
 
-  el.statusText.textContent = "తెలుగులో సమాధానం సిద్ధం చేస్తున్నాను...";
+  el.statusText.textContent = "తెలుగులో సమాధానం ఇస్తున్నాను...";
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url, {
@@ -351,134 +406,37 @@ async function askAssistant(userPrompt) {
         contents: [
           {
             role: "user",
-            parts: [
-              {
-                text: `ఎల్లప్పుడూ తెలుగులో మాత్రమే స్పష్టంగా, బాగా అర్థమయ్యేలా సమాధానం ఇవ్వండి: ${userPrompt}`
-              }
-            ]
+            parts: [{ text: `ఎల్లప్పుడూ తెలుగులో మాత్రమే స్పష్టంగా సమాధానం ఇవ్వండి: ${text}` }]
           }
         ]
       })
     });
     const data = await res.json();
-    const reply =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "క్షమించండి బాస్, రెస్పాన్స్ రాలేదు. మళ్ళీ ప్రయత్నించండి.";
-    el.statusText.textContent = "సిద్ధంగా ఉంది • జెమిని + చాట్‌జిపిటి + క్లాడ్";
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "క్షమించండి బాస్, సమాధానం రాలేదు.";
+    el.statusText.textContent = "సిద్ధంగా ఉంది • JARVIS లోపలే వీడియో & గేమ్స్";
     setReply(reply, true);
   } catch (err) {
-    el.statusText.textContent = "సిద్ధంగా ఉంది • జెమిని + చాట్‌జిపిటి + క్లాడ్";
+    el.statusText.textContent = "సిద్ధంగా ఉంది • JARVIS లోపలే వీడియో & గేమ్స్";
     setReply("నెట్‌వర్క్ లేదా API లో సమస్య వచ్చింది బాస్.", true);
   }
 }
 
 el.askBtn.addEventListener("click", () => {
-  const q = el.promptInput.value.trim();
-  if (!q) return;
+  const q = el.promptInput.value;
   el.promptInput.value = "";
-  askAssistant(q);
+  handlePrompt(q);
 });
 
 el.promptInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") el.askBtn.click();
 });
 
-// --- Speech Recognition (Telugu + "హలో జార్విస్") ---
-function startSpeechListener() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return;
-  if (recognition) {
-    try { recognition.stop(); } catch (e) {}
-  }
-  recognition = new SR();
-  recognition.lang = "te-IN";
-  recognition.interimResults = false;
-
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript.trim();
-    const cleaned = transcript.replace(/హలో జార్విస్|హే జార్విస్|jarvis/gi, "").trim();
-    const finalQuery = cleaned || "నమస్కారం జార్విస్, నేను ఏం చేయాలి?";
-    el.promptInput.value = finalQuery;
-    askAssistant(finalQuery);
-  };
-
-  recognition.onend = () => {
-    if (wakeEnabled) {
-      setTimeout(() => {
-        try { recognition.start(); } catch (e) {}
-      }, 400);
-    }
-  };
-
-  try { recognition.start(); } catch (e) {}
-}
-
 el.micBtn.addEventListener("click", () => {
   startSpeechListener();
-  setReply("వింటున్నాను బాస్... తెలుగులో చెప్పండి.", true);
+  setReply("వింటున్నాను బాస్... వీడియో మోడ్ లేదా గేమ్ పేరు చెప్పండి.", true);
 });
 
-// --- OCR Image Reader ---
-function triggerOcr() {
-  el.ocrFileInput.click();
-}
-el.ocrCardBtn.addEventListener("click", triggerOcr);
-el.scanTextBtn.addEventListener("click", triggerOcr);
-
-el.ocrFileInput.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  setReply("ఫోటోలోని అక్షరాలు స్కాన్ చేస్తున్నాను...", false);
-  try {
-    const result = await Tesseract.recognize(file, "eng+tel");
-    const extracted = result.data.text.trim();
-    if (!extracted) {
-      setReply("ఈ ఫోటోలో స్పష్టమైన అక్షరాలు కనిపించలేదు బాస్.", true);
-      return;
-    }
-    setReply(`స్కాన్ చేసిన టెక్స్ట్:\n${extracted}`, true);
-  } catch (err) {
-    setReply("ఇమేజ్ స్కాన్ చేయడంలో సమస్య వచ్చింది.", true);
-  }
-});
-
-// --- Quick Buttons ---
-el.morningBriefBtn.addEventListener("click", () => {
-  setReply(
-    "☀️ మార్నింగ్ బ్రీఫింగ్: నేను మీతోనే ఉన్నాను బాస్! ఈరోజు ఒక మంచి వీడియో ప్లాన్, YouTube ఐడియా లేదా 3D గేమ్ టూల్ ట్రై చేద్దాం.",
-    true
-  );
-});
-
-el.ytHelpBtn.addEventListener("click", () => {
-  askAssistant("యూట్యూబ్ వీడియోలు & షార్ట్స్ కోసం బెస్ట్ ఐడియాలు చెప్పు");
-});
-
-el.codePadBtn.addEventListener("click", () => {
-  el.codePadArea.value = localStorage.getItem(STORAGE_KEYS.notes) || "";
-  el.codePadPanel.classList.toggle("hidden");
-});
-el.closeCodeBtn.addEventListener("click", () => el.codePadPanel.classList.add("hidden"));
-el.saveCodeBtn.addEventListener("click", () => {
-  localStorage.setItem(STORAGE_KEYS.notes, el.codePadArea.value);
-  setReply("కోడ్ ప్యాడ్ నోట్స్ సేవ్ అయ్యాయి బాస్.", true);
-});
-
-el.dailyLockBtn.addEventListener("click", () => {
-  const today = new Date().toISOString().slice(0, 10);
-  const locked = localStorage.getItem(STORAGE_KEYS.dailyLock) === today;
-  if (locked) {
-    localStorage.removeItem(STORAGE_KEYS.dailyLock);
-    setReply("ఈరోజు డైలీ లాక్ అన్‌లాక్ అయింది.", true);
-  } else {
-    localStorage.setItem(STORAGE_KEYS.dailyLock, today);
-    setReply("ఈరోజు డైలీ లాక్ ఆన్ అయింది బాస్.", true);
-  }
-});
-
-el.speakBtn.addEventListener("click", () => {
-  speakTelugu(el.outputText.textContent);
-});
+el.speakBtn.addEventListener("click", () => speakTelugu(el.outputText.textContent));
 
 el.apiKeyBtn.addEventListener("click", () => {
   const current = localStorage.getItem(STORAGE_KEYS.apiKey) || "";
@@ -488,3 +446,82 @@ el.apiKeyBtn.addEventListener("click", () => {
     setReply("Gemini API Key సేవ్ అయింది బాస్.", true);
   }
 });
+
+// --- High-Graphics 3D Car View inside JARVIS ---
+(function init3DView() {
+  const container = document.getElementById("threeGameContainer");
+  if (!container || typeof THREE === "undefined") return;
+
+  const w = container.clientWidth || 320;
+  const h = container.clientHeight || 200;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070b14);
+
+  const camera = new THREE.PerspectiveCamera(60, w / h, 0.1, 100);
+  camera.position.set(0, 4.2, 7.5);
+  camera.lookAt(0, 0.8, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  container.innerHTML = "";
+  container.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0x6688cc, 0.9));
+  const dirLight = new THREE.DirectionalLight(0x00f0ff, 2.2);
+  dirLight.position.set(5, 10, 6);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 60),
+    new THREE.MeshStandardMaterial({ color: 0x0d1322, roughness: 0.35, metalness: 0.6 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const grid = new THREE.GridHelper(24, 24, 0x00f0ff, 0x1e293b);
+  grid.position.y = 0.02;
+  scene.add(grid);
+
+  const car = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 0.55, 3.0),
+    new THREE.MeshStandardMaterial({ color: 0x00e5ff, roughness: 0.25, metalness: 0.8 })
+  );
+  body.position.y = 0.55;
+  body.castShadow = true;
+  car.add(body);
+  scene.add(car);
+
+  let targetX = 0;
+  let boost = true;
+
+  document.getElementById("g3LeftBtn")?.addEventListener("click", () => {
+    targetX = Math.max(-4.5, targetX - 1.5);
+  });
+  document.getElementById("g3RightBtn")?.addEventListener("click", () => {
+    targetX = Math.min(4.5, targetX + 1.5);
+  });
+  document.getElementById("g3BoostBtn")?.addEventListener("click", (e) => {
+    boost = !boost;
+    e.currentTarget.classList.toggle("active", boost);
+  });
+  document.getElementById("reset3dBtn")?.addEventListener("click", () => {
+    targetX = 0;
+    car.position.set(0, 0, 0);
+  });
+
+  function loop3D() {
+    requestAnimationFrame(loop3D);
+    if (document.visibilityState !== "visible") return;
+    car.position.x += (targetX - car.position.x) * 0.14;
+    grid.position.z += boost ? 0.35 : 0.16;
+    if (grid.position.z > 1) grid.position.z = 0;
+    renderer.render(scene, camera);
+  }
+  loop3D();
+})();
