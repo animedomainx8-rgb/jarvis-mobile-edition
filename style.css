@@ -2,7 +2,7 @@
   --bg: #080b12;
   --panel: #111726;
   --panel-2: #172033;
-  --border: rgba(0, 255, 255, 0.18);
+  --border: rgba(0, 240, 255, 0.18);
   --cyan: #00f0ff;
   --text: #eef4ff;
   --muted: #98a8c4;
@@ -58,20 +58,13 @@ body {
 
 .top-actions,
 .mini-controls,
-.game-controls,
-.brain-bar {
+.game-controls {
   display: flex;
   gap: 6px;
   align-items: center;
   flex-wrap: wrap;
 }
 
-.brain-label {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.brain-btn,
 .chip-btn,
 .ghost-btn,
 .tool-btn,
@@ -86,7 +79,6 @@ body {
   cursor: pointer;
 }
 
-.brain-btn.active,
 .chip-btn.active {
   border-color: var(--cyan);
   box-shadow: 0 0 10px rgba(0, 240, 255, 0.28);
@@ -105,32 +97,29 @@ body {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 20px 16px;
+  padding: 18px 16px;
 }
 
 .ai-orb {
-  width: 68px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
   margin: 0 auto 10px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   font-weight: 800;
-  letter-spacing: 1px;
   color: var(--cyan);
   border: 2px solid var(--cyan);
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
 }
 
 .eyebrow {
   font-size: 11px;
-  letter-spacing: 1px;
   color: var(--cyan);
   margin-bottom: 6px;
 }
 
 .hero h1 {
-  font-size: 21px;
+  font-size: 20px;
   margin-bottom: 6px;
 }
 
@@ -139,43 +128,6 @@ body {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.5;
-}
-
-.cards {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.card {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 14px;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.card strong {
-  display: block;
-  font-size: 15px;
-  margin-bottom: 3px;
-}
-
-.card span {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.tool-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
 }
 
 .prompt-box {
@@ -218,6 +170,8 @@ body {
   font-size: 14px;
   line-height: 1.65;
   white-space: pre-wrap;
+  max-height: 300px;
+  overflow-y: auto;
 }
 
 .mini-game {
@@ -229,40 +183,24 @@ body {
   gap: 8px;
 }
 
-#gameCanvas {
+#gameCanvas,
+#customGameCanvas,
+#videoCanvas {
   width: 100%;
   background: #060911;
   border-radius: 8px;
   border: 1px solid var(--border);
 }
 
-.link-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-
-.link-chip {
-  text-decoration: none;
-  color: var(--cyan);
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px;
-  font-size: 12px;
-  text-align: center;
-}
-
-textarea {
+.three-box {
   width: 100%;
-  background: var(--panel-2);
-  color: var(--text);
+  height: 200px;
+  border-radius: 12px;
+  overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px;
-  font-size: 13px;
+  background: #050811;
 }
 
 .hidden {
   display: none;
-  }
+}
