@@ -3,20 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>J.A.R.V.I.S తెలుగు ఎడిషన్ + Gemini + ChatGPT + Claude</title>
+  <title>J.A.R.V.I.S తెలుగు • వీడియో మోడ్ & గేమ్ క్రియేటర్</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#00ffff" />
+  <meta name="theme-color" content="#00f0ff" />
   <link rel="stylesheet" href="./style.css" />
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="status-pill">
         <span class="dot"></span>
-        <span id="statusText">సిద్ధంగా ఉంది • జెమిని + చాట్‌జిపిటి + క్లాడ్</span>
+        <span id="statusText">సిద్ధంగా ఉంది • JARVIS లోపలే వీడియో &amp; గేమ్స్</span>
       </div>
       <div class="top-actions">
+        <button id="videoModeBtn" class="chip-btn">వీడియో మోడ్: ఆఫ్</button>
         <button id="autopilotBtn" class="chip-btn">ఆటో పైలట్: ఆఫ్</button>
         <button id="wakeBtn" class="chip-btn">WAKE: OFF</button>
       </div>
@@ -24,122 +26,100 @@
 
     <section class="hero">
       <div class="ai-orb">JARVIS</div>
-      <p class="eyebrow">మీ పర్సనల్ తెలుగు AI అసిస్టెంట్ • నేను మీతోనే ఉన్నాను</p>
-      <h1>ఈరోజు నేను మీకు ఎలా సహాయం చేయాలి?</h1>
-      <p class="subtitle">తెలుగు వాయిస్, ఆటో పైలట్ గేమ్ (ఎనిమీ కిల్ + క్యాచ్), YouTube హెల్ప్, వీడియో ప్లాన్స్ &amp; హై-గ్రాఫిక్స్ గేమ్ టూల్స్.</p>
-    </section>
-
-    <section class="cards">
-      <button class="card" id="morningBriefBtn">
-        <div>
-          <strong>☀️ మార్నింగ్ బ్రీఫింగ్</strong>
-          <span>రోజువారీ ప్లాన్ &amp; మోటివేషన్ తెలుగులో</span>
-        </div>
-        <span>↗</span>
-      </button>
-
-      <button class="card" id="ocrCardBtn">
-        <div>
-          <strong>📸 స్క్రీన్‌షాట్ / ఇమేజ్ రీడర్ (OCR)</strong>
-          <span>ఫోటోలోని అక్షరాలు చదివి తెలుగులో వివరిస్తుంది</span>
-        </div>
-        <span>↗</span>
-      </button>
-
-      <button class="card" id="ytHelpBtn">
-        <div>
-          <strong>🎬 YouTube క్రియేటర్ హెల్ప్</strong>
-          <span>టైటిల్స్, హుక్స్, స్క్రిప్ట్ &amp; వీడియో ప్రాంప్ట్స్</span>
-        </div>
-        <span>↗</span>
-      </button>
-    </section>
-
-    <section class="tool-row">
-      <button class="tool-btn" id="scanTextBtn">📷 స్కాన్ టెక్స్ట్</button>
-      <button class="tool-btn" id="codePadBtn">💻 కోడ్ ప్యాడ్</button>
-      <button class="tool-btn" id="dailyLockBtn">🔒 డైలీ లాక్</button>
-    </section>
-    <input type="file" id="ocrFileInput" accept="image/*" hidden />
-
-    <!-- AI Brain Selector (Gemini + ChatGPT + Claude) -->
-    <section class="brain-bar">
-      <span class="brain-label">AI ఇంజిన్:</span>
-      <button class="brain-btn active" data-brain="gemini">Gemini</button>
-      <button class="brain-btn" data-brain="chatgpt">ChatGPT</button>
-      <button class="brain-btn" data-brain="claude">Claude</button>
+      <p class="eyebrow">తెలుగు AI • ఇన్-యాప్ వీడియో మోడ్ &amp; కస్టమ్ గేమ్ క్రియేటర్</p>
+      <h1>ఏం గేమ్ క్రియేట్ చేద్దాం లేదా ఏ వీడియో ప్లే చేద్దాం బాస్?</h1>
+      <p class="subtitle">
+        "వీడియో మోడ్" అంటే JARVIS లోపలే విజువల్ వీడియో ప్లే అవుతుంది. గేమ్ పేరు చెబితే ఇక్కడే ఆడగలిగే గేమ్ క్రియేట్ అవుతుంది.
+      </p>
     </section>
 
     <section class="prompt-box">
       <input
         type="text"
         id="promptInput"
-        placeholder="తెలుగులో అడగండి లేదా 'హలో జార్విస్' అనండి..."
+        placeholder="ఉదా: వీడియో మోడ్ / 2 నిమిషాల సైబర్ వీడియో / స్పీడ్ కార్ గేమ్ క్రియేట్ చేయి..."
       />
       <button id="micBtn" class="icon-btn" title="మాట్లాడండి">🎙️</button>
-      <button id="askBtn" class="primary-btn">అడుగు</button>
+      <button id="askBtn" class="primary-btn">పంపు</button>
     </section>
 
     <section class="output-panel">
       <div class="output-header">
-        <span id="replyEngineTag">రెస్పాన్స్ (తెలుగు • Gemini)</span>
+        <span>రెస్పాన్స్ (తెలుగు)</span>
         <div class="mini-controls">
           <button id="speakBtn" class="ghost-btn">🔊 వినిపించు</button>
           <button id="apiKeyBtn" class="ghost-btn">🔑 API Key</button>
         </div>
       </div>
       <div id="outputText" class="output-body">
-        నమస్కారం బాస్! నేను ఇక్కడే మీతో ఉన్నాను. ఫ్రీ ఫైర్ ఆఫ్‌లైన్ టైమ్‌లో ఆటో పైలట్ గేమ్ ఆడొచ్చు, వీడియో క్రియేట్ చేయొచ్చు, ChatGPT / Claude / Gemini ద్వారా మంచి సమాధానాలు పొందొచ్చు.
+        నమస్కారం బాస్! 'వీడియో మోడ్' అని చెబితే లేదా బటన్ నొక్కితే JARVIS లోపలే లైవ్ వీడియో ప్లే అవుతుంది. ఏదైనా గేమ్ పేరు చెబితే ఇక్కడే క్రియేట్ చేసి ఆడొచ్చు.
       </div>
     </section>
 
-    <!-- Autopilot + Offline Enemy Kill & Catch Game + Editing -->
-    <section id="autopilotPanel" class="feature-panel hidden">
+    <!-- Live In-App Video Mode Player -->
+    <section id="videoModePanel" class="feature-panel hidden">
       <div class="panel-head">
-        <h3>✈️ ఆటో పైలట్ మోడ్ (ఎనిమీ కిల్ గేమ్ + ఎడిటింగ్)</h3>
-        <button id="closeAutopilotBtn" class="ghost-btn">మూసివేయి</button>
+        <h3>🎬 జార్విస్ వీడియో మోడ్ (JARVIS లోపల)</h3>
+        <button id="closeVideoBtn" class="ghost-btn">మూసివేయి</button>
       </div>
-      <p id="autopilotTip" class="muted-text">
-        ఆటో పైలట్ యాక్టివ్: ఎనిమీస్‌ని ఆటోగా షూట్ చేసి కిల్ చేస్తూ, ఎడిటింగ్ హుక్స్ &amp; కట్స్ రెడీగా ఉంచుతుంది.
-      </p>
+      <canvas id="videoCanvas" width="320" height="185"></canvas>
+      <div class="game-controls">
+        <button id="replayVideoBtn" class="primary-btn">▶️ రీప్లే వీడియో</button>
+        <span id="videoCaptionStatus" class="muted-text">ప్లే అవుతోంది...</span>
+      </div>
+    </section>
 
+    <!-- Custom Created Game inside JARVIS -->
+    <section class="feature-panel">
+      <div class="panel-head">
+        <h3>🕹️ క్రియేట్ చేసిన గేమ్ (JARVIS లోపల)</h3>
+        <button id="newGameBtn" class="primary-btn">కొత్త గేమ్</button>
+      </div>
       <div class="mini-game">
         <div class="game-top">
-          <span>🎯 జార్విస్ ఆటో-కిల్ &amp; క్యాచ్</span>
+          <span id="customGameTitle">గేమ్: నియాన్ రన్నర్</span>
+          <span>స్కోర్: <strong id="customScore">0</strong></span>
+        </div>
+        <canvas id="customGameCanvas" width="320" height="175"></canvas>
+        <div class="game-controls">
+          <button id="cgLeftBtn" class="tool-btn">⬅️ ఎడమ</button>
+          <button id="cgRightBtn" class="tool-btn">కుడి ➡️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Autopilot Auto-Kill Mini Game -->
+    <section id="autopilotPanel" class="feature-panel hidden">
+      <div class="panel-head">
+        <h3>✈️ ఆటో పైలట్ గేమ్</h3>
+        <button id="closeAutopilotBtn" class="ghost-btn">మూసివేయి</button>
+      </div>
+      <div class="mini-game">
+        <div class="game-top">
+          <span>🎯 ఆటో-కిల్ మోడ్</span>
           <span>కిల్స్: <strong id="killCount">0</strong> | స్కోర్: <strong id="gameScore">0</strong></span>
         </div>
-        <canvas id="gameCanvas" width="320" height="180"></canvas>
+        <canvas id="gameCanvas" width="320" height="160"></canvas>
         <div class="game-controls">
           <button id="leftBtn" class="tool-btn">⬅️ ఎడమ</button>
-          <button id="autoKillBtn" class="chip-btn active">ఆటో కిల్: ఆన్</button>
           <button id="startGameBtn" class="primary-btn">రీస్టార్ట్</button>
           <button id="rightBtn" class="tool-btn">కుడి ➡️</button>
         </div>
       </div>
     </section>
 
-    <!-- High Graphics Game Dev + ChatGPT + Claude + Editing Links -->
+    <!-- High-Graphics 3D View inside JARVIS -->
     <section class="feature-panel">
-      <h3>🎮 హై-గ్రాఫిక్స్ గేమ్స్, ChatGPT, Claude &amp; ఎడిటింగ్ లింక్స్</h3>
-      <div class="link-grid">
-        <a class="link-chip" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ఓపెన్</a>
-        <a class="link-chip" href="https://claude.ai/" target="_blank" rel="noopener">Claude ఓపెన్</a>
-        <a class="link-chip" href="https://playcanvas.com/" target="_blank" rel="noopener">PlayCanvas (3D Web)</a>
-        <a class="link-chip" href="https://threejs.org/" target="_blank" rel="noopener">Three.js (హై 3D)</a>
-        <a class="link-chip" href="https://www.unrealengine.com/" target="_blank" rel="noopener">Unreal Engine</a>
-        <a class="link-chip" href="https://godotengine.org/" target="_blank" rel="noopener">Godot Engine</a>
-        <a class="link-chip" href="https://www.capcut.com/" target="_blank" rel="noopener">CapCut ఎడిటింగ్</a>
-        <a class="link-chip" href="https://studio.youtube.com/" target="_blank" rel="noopener">YouTube Studio</a>
-      </div>
-    </section>
-
-    <section id="codePadPanel" class="feature-panel hidden">
       <div class="panel-head">
-        <h3>💻 కోడ్ ప్యాడ్ / స్క్రిప్ట్ నోట్స్</h3>
-        <button id="closeCodeBtn" class="ghost-btn">మూసివేయి</button>
+        <h3>🏎️ 3D హై-గ్రాఫిక్స్ గేమ్ వ్యూ</h3>
+        <button id="reset3dBtn" class="ghost-btn">రీసెట్</button>
       </div>
-      <textarea id="codePadArea" rows="6" placeholder="ఇక్కడ మీ స్క్రిప్ట్, వీడియో ప్రాంప్ట్ లేదా కోడ్ రాయండి..."></textarea>
-      <button id="saveCodeBtn" class="primary-btn">సేవ్ చేయి</button>
+      <div id="threeGameContainer" class="three-box"></div>
+      <div class="game-controls">
+        <button id="g3LeftBtn" class="tool-btn">⬅️ ఎడమ</button>
+        <button id="g3BoostBtn" class="chip-btn active">🚀 బూస్ట్</button>
+        <button id="g3RightBtn" class="tool-btn">కుడి ➡️</button>
+      </div>
     </section>
   </div>
 
